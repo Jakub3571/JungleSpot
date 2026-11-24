@@ -303,30 +303,20 @@ a { color: var(--color-green); text-decoration: none; }
   box-shadow: var(--glow-green);
 }
 
-/* Notka cennikowa — biały tekst z czarną oblamówką (kontur) dla czytelności */
+/* Notka cennikowa — ciemna ramka wpisana w styl strony, tekst jak oryginalnie */
 .pricing-note {
-  text-align: center;
-  margin-top: 24px;
+  width: fit-content;
+  margin: 24px auto 0;
+  padding: 10px 18px;
+  background: rgba(13, 10, 20, 0.88);
+  border: 1px solid var(--color-purple);
+  border-radius: 12px;
+  box-shadow: inset 0 0 12px rgba(168, 85, 247, 0.12);
   font-size: 1rem;
-  font-weight: 600;
-  color: #ffffff;
-  text-shadow:
-    -1px -1px 0 #000,
-     1px -1px 0 #000,
-    -1px  1px 0 #000,
-     1px  1px 0 #000,
-     0 0 6px rgba(0, 0, 0, 0.9);
+  color: var(--color-muted);
 }
-.pricing-note a {
-  color: #ffffff;
-  text-shadow:
-    -1px -1px 0 #000,
-     1px -1px 0 #000,
-    -1px  1px 0 #000,
-     1px  1px 0 #000,
-     0 0 6px rgba(0, 0, 0, 0.9);
-}
-.pricing-note a:hover { color: var(--color-green); }
+.pricing-note a { color: var(--color-green); }
+.pricing-note a:hover { color: #ffffff; }
 
 /* ===== MAPA ===== */
 .map-subtitle { text-align: center; font-size: 1.1rem; margin-bottom: 20px; color: var(--color-muted); }
@@ -453,6 +443,24 @@ a { color: var(--color-green); text-decoration: none; }
 
 .container-narrow { max-width: 720px; }
 
+/* ===== BANER PODSTRONY — tytuł i podtytuł w ciemnym "kwadraciku" ===== */
+.page-hero-card {
+  background: rgba(13, 10, 20, 0.92);
+  border: 1px solid var(--color-purple);
+  border-radius: 16px;
+  padding: 26px 30px;
+  box-shadow: var(--glow-purple);
+  max-width: fit-content;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.page-hero-card .section-text {
+  margin: 0 auto;
+  max-width: 600px;
+  color: #e8e6f0;
+}
+
 /* Checkbox regulaminu w formularzu rezerwacji */
 .checkbox-label {
   flex-direction: row !important;
@@ -469,20 +477,34 @@ a { color: var(--color-green); text-decoration: none; }
   color: var(--color-muted);
 }
 
-/* Regulamin */
+/* ===== REGULAMIN — cały tekst na ciemnej karcie (czytelność) ===== */
+.rules {
+  background: rgba(13, 10, 20, 0.92);
+  border: 1px solid var(--color-purple);
+  border-radius: 16px;
+  padding: 28px 26px;
+  box-shadow: var(--glow-purple);
+}
+
+/* Nagłówki paragrafów — jaśniejsze, żeby odbijały się od czarnego tła */
 .rules h2 {
   font-size: 1.15rem;
   color: var(--color-purple);
   text-shadow: 0 0 8px rgba(168, 85, 247, 0.4);
   margin: 26px 0 8px;
 }
-.rules p { color: var(--color-muted); margin-bottom: 8px; }
+.rules h2:first-child { margin-top: 0; }
+
+/* Treść paragrafów — jasny tekst zamiast przygaszonego (na czarnym musi być jaśniejszy) */
+.rules p {
+  color: #e8e6f0;
+  margin-bottom: 8px;
+}
+
+/* Notka na dole — mniejsza, również jasna */
+.rules .rules-note,
 .rules-note {
-  margin-top: 30px;
-  padding: 14px 18px;
-  border: 1px dashed var(--color-green);
-  border-radius: 12px;
-  color: var(--color-text);
+  color: var(--color-green);
 }
 
 /* ===== KALENDARZ DOSTĘPNOŚCI ===== */
