@@ -13,7 +13,7 @@ collections:
   - name: "tresci"
     label: "Treści na stronie"
     editor:
-      preview: false
+      preview: true
     files:
       # ---------- STRONA GŁÓWNA ----------
       - name: "strona-glowna"
