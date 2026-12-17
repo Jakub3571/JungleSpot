@@ -774,3 +774,5 @@ a { color: var(--color-green); text-decoration: none; }
 @media (max-width: 560px) {
   .yesno-options { width: 100%; justify-content: flex-start; }
 }
+/* Elementy z pustą treścią z CMS są ukrywane (texts.js) */
+[hidden] { display: none !important; }

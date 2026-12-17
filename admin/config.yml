@@ -39,19 +39,19 @@ collections:
           - label: "Tytuł sekcji: Co oferujemy"
             name: "oferta-title"
             widget: "string"
-          - { label: "Oferta — punkt 1", name: "oferta-1", widget: "string" }
-          - { label: "Oferta — punkt 2", name: "oferta-2", widget: "string" }
-          - { label: "Oferta — punkt 3", name: "oferta-3", widget: "string" }
-          - { label: "Oferta — punkt 4", name: "oferta-4", widget: "string" }
-          - { label: "Oferta — punkt 5", name: "oferta-5", widget: "string" }
-          - { label: "Oferta — punkt 6", name: "oferta-6", widget: "string" }
-          - { label: "Oferta — punkt 7", name: "oferta-7", widget: "string" }
-          - { label: "Oferta — punkt 8", name: "oferta-8", widget: "string" }
-          - { label: "Oferta — punkt 9", name: "oferta-9", widget: "string" }
-          - { label: "Oferta — punkt 10", name: "oferta-10", widget: "string" }
-          - { label: "Oferta — punkt 11", name: "oferta-11", widget: "string" }
-          - { label: "Oferta — punkt 12", name: "oferta-12", widget: "string" }
-          - { label: "Oferta — punkt 13", name: "oferta-13", widget: "string" }
+          - { label: "Oferta — punkt 1", name: "oferta-1", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Oferta — punkt 2", name: "oferta-2", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Oferta — punkt 3", name: "oferta-3", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Oferta — punkt 4", name: "oferta-4", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Oferta — punkt 5", name: "oferta-5", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Oferta — punkt 6", name: "oferta-6", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Oferta — punkt 7", name: "oferta-7", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Oferta — punkt 8", name: "oferta-8", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Oferta — punkt 9", name: "oferta-9", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Oferta — punkt 10", name: "oferta-10", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Oferta — punkt 11", name: "oferta-11", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Oferta — punkt 12", name: "oferta-12", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Oferta — punkt 13", name: "oferta-13", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
           - label: "Tytuł sekcji: Galeria"
             name: "galeria-title"
             widget: "string"
@@ -109,9 +109,9 @@ collections:
           - label: "Cennik 1 — czas trwania"
             name: "cennik-nr1-czas"
             widget: "string"
-          - { label: "Cennik 1 — punkt 1", name: "cennik-nr1-1", widget: "string" }
-          - { label: "Cennik 1 — punkt 2", name: "cennik-nr1-2", widget: "string" }
-          - { label: "Cennik 1 — punkt 3", name: "cennik-nr1-3", widget: "string" }
+          - { label: "Cennik 1 — punkt 1", name: "cennik-nr1-1", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Cennik 1 — punkt 2", name: "cennik-nr1-2", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Cennik 1 — punkt 3", name: "cennik-nr1-3", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
           - label: "Cennik 1 — tekst przycisku"
             name: "cennik-nr1-przycisk"
             widget: "string"
@@ -124,10 +124,10 @@ collections:
           - label: "Cennik 2 — czas trwania"
             name: "cennik-nr2-czas"
             widget: "string"
-          - { label: "Cennik 2 — punkt 1", name: "cennik-nr2-1", widget: "string" }
-          - { label: "Cennik 2 — punkt 2", name: "cennik-nr2-2", widget: "string" }
-          - { label: "Cennik 2 — punkt 3", name: "cennik-nr2-3", widget: "string" }
-          - { label: "Cennik 2 — punkt 4", name: "cennik-nr2-4", widget: "string" }
+          - { label: "Cennik 2 — punkt 1", name: "cennik-nr2-1", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Cennik 2 — punkt 2", name: "cennik-nr2-2", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Cennik 2 — punkt 3", name: "cennik-nr2-3", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Cennik 2 — punkt 4", name: "cennik-nr2-4", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
           - label: "Cennik 2 — tekst przycisku"
             name: "cennik-nr2-przycisk"
             widget: "string"
@@ -137,9 +137,9 @@ collections:
           - label: "Cennik 3 — czas trwania"
             name: "cennik-nr3-czas"
             widget: "string"
-          - { label: "Cennik 3 — punkt 1", name: "cennik-nr3-1", widget: "string" }
-          - { label: "Cennik 3 — punkt 2", name: "cennik-nr3-2", widget: "string" }
-          - { label: "Cennik 3 — punkt 3", name: "cennik-nr3-3", widget: "string" }
+          - { label: "Cennik 3 — punkt 1", name: "cennik-nr3-1", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Cennik 3 — punkt 2", name: "cennik-nr3-2", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
+          - { label: "Cennik 3 — punkt 3", name: "cennik-nr3-3", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
           - label: "Cennik 3 — tekst przycisku"
             name: "cennik-nr3-przycisk"
             widget: "string"
@@ -284,6 +284,8 @@ collections:
           - label: "Notka na dole regulaminu"
             name: "notka"
             widget: "text"
+            required: false
+            hint: "Zostaw puste, aby ukryć notkę"
 
       # ---------- POTWIERDZENIE REZERWACJI ----------
       - name: "potwierdzenie"

@@ -9,7 +9,11 @@
     .then(function (tresci) {
       document.querySelectorAll('[data-content]').forEach(function (el) {
         var klucz = el.getAttribute('data-content');
-        if (tresci[klucz] !== undefined) { el.innerHTML = tresci[klucz]; }
+        if (tresci[klucz] === undefined) { return; }
+        var wartosc = String(tresci[klucz]);
+        el.innerHTML = wartosc;
+        // Puste pole w CMS = element ukryty (np. punkt z ptaszkiem bez treści)
+        el.hidden = wartosc.trim() === '';
       });
       document.querySelectorAll('[data-image]').forEach(function (el) {
         var klucz = el.getAttribute('data-image');
