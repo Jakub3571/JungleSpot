@@ -1,3 +1,5 @@
+locale: "pl"
+
 backend:
   name: git-gateway
   branch: main
@@ -18,146 +20,92 @@ collections:
         label: "🏠 Strona główna"
         file: "content.json"
         fields:
-          - label: "Nagłówek główny (duży, u góry)"
-            name: "hero-title"
-            widget: "text"
-          - label: "Adres"
-            name: "hero-address"
-            widget: "string"
-          - label: "Telefon"
-            name: "hero-phone"
-            widget: "string"
-          - label: "E-mail"
-            name: "hero-email"
-            widget: "string"
-          - label: "Tytuł sekcji: O nas"
-            name: "onas-title"
-            widget: "string"
-          - label: "Tekst sekcji: O nas"
-            name: "onas-text"
-            widget: "text"
-          - label: "Tytuł sekcji: Co oferujemy"
-            name: "oferta-title"
-            widget: "string"
-          - { label: "Oferta — punkt 1", name: "oferta-1", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Oferta — punkt 2", name: "oferta-2", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Oferta — punkt 3", name: "oferta-3", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Oferta — punkt 4", name: "oferta-4", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Oferta — punkt 5", name: "oferta-5", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Oferta — punkt 6", name: "oferta-6", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Oferta — punkt 7", name: "oferta-7", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Oferta — punkt 8", name: "oferta-8", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Oferta — punkt 9", name: "oferta-9", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Oferta — punkt 10", name: "oferta-10", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Oferta — punkt 11", name: "oferta-11", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Oferta — punkt 12", name: "oferta-12", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Oferta — punkt 13", name: "oferta-13", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - label: "Tytuł sekcji: Galeria"
-            name: "galeria-title"
-            widget: "string"
-          - label: "Tekst pod tytułem galerii"
-            name: "galeria-text"
-            widget: "string"
-          - label: "Galeria 1 — zdjęcie"
-            name: "galeria-1-zdjecie"
-            widget: "image"
-            required: false
-          - label: "Galeria 1 — podpis"
-            name: "galeria-1-podpis"
-            widget: "string"
-          - label: "Galeria 2 — zdjęcie"
-            name: "galeria-2-zdjecie"
-            widget: "image"
-            required: false
-          - label: "Galeria 2 — podpis"
-            name: "galeria-2-podpis"
-            widget: "string"
-          - label: "Galeria 3 — zdjęcie"
-            name: "galeria-3-zdjecie"
-            widget: "image"
-            required: false
-          - label: "Galeria 3 — podpis"
-            name: "galeria-3-podpis"
-            widget: "string"
-          - label: "Galeria 4 — zdjęcie"
-            name: "galeria-4-zdjecie"
-            widget: "image"
-            required: false
-          - label: "Galeria 4 — podpis"
-            name: "galeria-4-podpis"
-            widget: "string"
-          - label: "Galeria 5 — zdjęcie"
-            name: "galeria-5-zdjecie"
-            widget: "image"
-            required: false
-          - label: "Galeria 5 — podpis"
-            name: "galeria-5-podpis"
-            widget: "string"
-          - label: "Galeria 6 — zdjęcie"
-            name: "galeria-6-zdjecie"
-            widget: "image"
-            required: false
-          - label: "Galeria 6 — podpis"
-            name: "galeria-6-podpis"
-            widget: "string"
-          - label: "Tytuł sekcji: Cennik"
-            name: "cennik-title"
-            widget: "string"
-          - label: "Cennik 1 — nazwa pakietu"
-            name: "cennik-nr1-nazwa"
-            widget: "string"
-          - label: "Cennik 1 — czas trwania"
-            name: "cennik-nr1-czas"
-            widget: "string"
-          - { label: "Cennik 1 — punkt 1", name: "cennik-nr1-1", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Cennik 1 — punkt 2", name: "cennik-nr1-2", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Cennik 1 — punkt 3", name: "cennik-nr1-3", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - label: "Cennik 1 — tekst przycisku"
-            name: "cennik-nr1-przycisk"
-            widget: "string"
-          - label: "Cennik 2 — odznaka (np. Najpopularniejszy)"
-            name: "cennik-nr2-badge"
-            widget: "string"
-          - label: "Cennik 2 — nazwa pakietu"
-            name: "cennik-nr2-nazwa"
-            widget: "string"
-          - label: "Cennik 2 — czas trwania"
-            name: "cennik-nr2-czas"
-            widget: "string"
-          - { label: "Cennik 2 — punkt 1", name: "cennik-nr2-1", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Cennik 2 — punkt 2", name: "cennik-nr2-2", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Cennik 2 — punkt 3", name: "cennik-nr2-3", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Cennik 2 — punkt 4", name: "cennik-nr2-4", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - label: "Cennik 2 — tekst przycisku"
-            name: "cennik-nr2-przycisk"
-            widget: "string"
-          - label: "Cennik 3 — nazwa pakietu"
-            name: "cennik-nr3-nazwa"
-            widget: "string"
-          - label: "Cennik 3 — czas trwania"
-            name: "cennik-nr3-czas"
-            widget: "string"
-          - { label: "Cennik 3 — punkt 1", name: "cennik-nr3-1", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Cennik 3 — punkt 2", name: "cennik-nr3-2", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - { label: "Cennik 3 — punkt 3", name: "cennik-nr3-3", widget: "string", required: false, hint: "Zostaw puste, aby ukryć ten punkt" }
-          - label: "Cennik 3 — tekst przycisku"
-            name: "cennik-nr3-przycisk"
-            widget: "string"
-          - label: "Notka pod cennikiem"
-            name: "cennik-notka"
-            widget: "string"
-          - label: "Tytuł sekcji: Lokalizacja"
-            name: "lokalizacja-title"
-            widget: "string"
-          - label: "Tekst pod tytułem lokalizacji"
-            name: "lokalizacja-text"
-            widget: "string"
-          - label: "Stopka — nazwa studia"
-            name: "footer-nazwa"
-            widget: "string"
-          - label: "Stopka — adres, telefon, e-mail"
-            name: "footer-dane"
-            widget: "text"
+          - label: "🔝 Góra strony (nagłówek i kontakt)"
+            name: "hero"
+            widget: "object"
+            collapsed: true
+            fields:
+              - { label: "Nagłówek główny (duży, u góry)", name: "tytul", widget: "text", hint: "Możesz użyć <br>, aby złamać linię" }
+              - { label: "Adres", name: "adres", widget: "string" }
+              - { label: "Telefon", name: "telefon", widget: "string" }
+              - { label: "E-mail", name: "email", widget: "string" }
+          - label: "👋 O nas"
+            name: "onas"
+            widget: "object"
+            collapsed: true
+            fields:
+              - { label: "Tytuł sekcji", name: "tytul", widget: "string" }
+              - { label: "Tekst", name: "tekst", widget: "text", hint: "Nowy akapit: wpisz <br><br>" }
+          - label: "✅ Co oferujemy"
+            name: "oferta"
+            widget: "object"
+            collapsed: true
+            fields:
+              - { label: "Tytuł sekcji", name: "tytul", widget: "string" }
+              - label: "Punkty oferty (z ptaszkiem)"
+                name: "punkty"
+                widget: "list"
+                label_singular: "punkt"
+                allow_add: true
+                collapsed: false
+                hint: "Przycisk „Dodaj punkt” dopisuje nowy. Przeciągnij za ═, aby zmienić kolejność. ✕ usuwa punkt."
+                field: { label: "Punkt", name: "punkt", widget: "string" }
+          - label: "📷 Galeria"
+            name: "galeria"
+            widget: "object"
+            collapsed: true
+            fields:
+              - { label: "Tytuł sekcji", name: "tytul", widget: "string" }
+              - { label: "Tekst pod tytułem", name: "tekst", widget: "string", required: false }
+              - label: "Zdjęcia"
+                name: "zdjecia"
+                widget: "list"
+                label_singular: "zdjęcie"
+                summary: "{{fields.podpis}}"
+                collapsed: true
+                fields:
+                  - { label: "Zdjęcie", name: "zdjecie", widget: "image" }
+                  - { label: "Podpis", name: "podpis", widget: "string", required: false }
+          - label: "💰 Cennik"
+            name: "cennik"
+            widget: "object"
+            collapsed: true
+            fields:
+              - { label: "Tytuł sekcji", name: "tytul", widget: "string" }
+              - label: "Pakiety"
+                name: "pakiety"
+                widget: "list"
+                label_singular: "pakiet"
+                summary: "{{fields.nazwa}} ({{fields.czas}})"
+                collapsed: true
+                fields:
+                  - { label: "Nazwa pakietu", name: "nazwa", widget: "string" }
+                  - { label: "Czas / godziny", name: "czas", widget: "string", required: false }
+                  - { label: "Odznaka nad kartą (np. Najpopularniejszy)", name: "odznaka", widget: "string", required: false, hint: "Zostaw puste, aby nie pokazywać odznaki" }
+                  - { label: "Wyróżniona karta (fioletowa ramka)", name: "wyrozniony", widget: "boolean", default: false, required: false }
+                  - label: "Punkty (z ptaszkiem)"
+                    name: "punkty"
+                    widget: "list"
+                    label_singular: "punkt"
+                    required: false
+                    collapsed: false
+                    field: { label: "Punkt", name: "punkt", widget: "string" }
+                  - { label: "Tekst przycisku", name: "przycisk", widget: "string" }
+              - { label: "Notka pod cennikiem", name: "notka", widget: "string", required: false, hint: "Numer telefonu dopisuje się automatycznie" }
+          - label: "📍 Lokalizacja"
+            name: "lokalizacja"
+            widget: "object"
+            collapsed: true
+            fields:
+              - { label: "Tytuł sekcji", name: "tytul", widget: "string" }
+              - { label: "Tekst pod tytułem", name: "tekst", widget: "string", required: false }
+          - label: "⬇️ Stopka"
+            name: "stopka"
+            widget: "object"
+            collapsed: true
+            fields:
+              - { label: "Nazwa studia", name: "nazwa", widget: "string" }
+              - { label: "Adres, telefon, e-mail", name: "dane", widget: "text" }
 
       # ---------- REZERWACJA ----------
       - name: "rezerwacja"
