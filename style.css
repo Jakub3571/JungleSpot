@@ -392,6 +392,9 @@ a { color: var(--color-green); text-decoration: none; }
 .footer-logo span { color: var(--color-green); text-shadow: 0 0 10px rgba(57, 255, 20, 0.8); }
 .footer p { margin-bottom: 6px; }
 .footer a { color: var(--color-green); }
+/* Odnośnik do autora strony na samym dole */
+.footer .footer-credit { margin-top: 14px; font-size: 0.8rem; opacity: 0.7; }
+
 
 /* ===== ANIMACJA POJAWIANIA SIĘ (używana przez script.js) ===== */
 .fade-in { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }

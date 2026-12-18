@@ -39,6 +39,15 @@
         dane = adresyZdjec(dane, this.props.getAsset);
         ramka.contentWindow.postMessage({ typ: 'cms-dane', dane: dane }, location.origin);
       },
+      componentDidMount: function () {
+        // ramka podglądu Decap też nie może być tłumaczona przez przeglądarkę
+        var dok = this.ramka && this.ramka.ownerDocument;
+        if (dok && dok.documentElement) {
+          dok.documentElement.setAttribute('lang', 'pl');
+          dok.documentElement.setAttribute('translate', 'no');
+          dok.documentElement.classList.add('notranslate');
+        }
+      },
       componentDidUpdate: function () { this.wyslij(); },
       componentWillUnmount: function () { if (aktywnaRamka === this.ramka) { aktywnaRamka = null; } },
       render: function () {
@@ -123,6 +132,7 @@
       cel.ramka.style.transition = 'box-shadow .3s';
       cel.ramka.style.boxShadow = '0 0 0 3px #39ff14';
       setTimeout(function () { cel.ramka.style.boxShadow = ''; }, 1600);
+      if (!cel.pole && document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
       if (cel.pole) {
         setTimeout(function () {
           cel.pole.focus({ preventScroll: true });
