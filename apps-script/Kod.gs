@@ -14,6 +14,11 @@
 const EMAIL_SZEFA = '';
 // true: pomarańczowego dnia nikt inny nie może wybrać. false: blokuje dopiero czerwony.
 const BLOKUJ_OCZEKUJACE = true;
+// Rezerwacje wpisane ręcznie w głównym kalendarzu konta ("Mój kalendarz") też zajmują dzień,
+// jeśli mają to słowo w tytule. Inne wydarzenia, np. prywatne, są pomijane.
+const TYTUL = 'Wynajem';
+// Przypomnienie dzień przed o 17:00, czyli 7 godzin przed północą.
+const PRZYPOMNIENIE_MIN = 7 * 60;
 const STREFA = 'Europe/Warsaw';
 const MIESIECY_NAPRZOD = 24;
 const MAX_OCZEKUJACYCH_NA_OSOBE = 2;
@@ -84,7 +89,7 @@ function doPost(e) {
 
     z.status = 'oczekuje';
     zapisz_(z);
-    kalendarz_('CZEKA').createAllDayEvent('CZEKA: ' + z.imie, naDate_(z.data), { description: opis_(z) });
+    dodaj_('CZEKA', z.data, opis_(z));
   } finally {
     blokada.releaseLock();
   }
@@ -145,7 +150,7 @@ function decyzja(numer, token, co) {
       // Szef mógł przesunąć zgłoszenie na inny dzień w telefonie, więc liczy się dzień z kalendarza.
       z.data = klucz_(czeka[0].isAllDayEvent() ? czeka[0].getAllDayStartDate() : czeka[0].getStartTime());
       if (dni_().zaplacone.indexOf(z.data) !== -1) return 'Ten dzień jest już zabukowany przez kogoś innego.';
-      const nowe = kalendarz_('ZAJETE').createAllDayEvent('ZAJĘTE: ' + z.imie, naDate_(z.data), { description: opis_(z) });
+      const nowe = dodaj_('ZAJETE', z.data, tekstOpisu_(czeka[0])); // z dopiskami szefa
       czeka.forEach(w => w.deleteEvent());
       oznaczZajete_(nowe, z);
       return 'Zabukowane. Termin jest na czerwono, klient dostał maila.';
@@ -168,7 +173,9 @@ function oznaczZajete_(w, z) {
   z.status = 'zajete';
   z.data = klucz_(w.isAllDayEvent() ? w.getAllDayStartDate() : w.getStartTime());
   zapisz_(z);
-  w.setTitle('ZAJĘTE: ' + z.imie);
+  // Wpisuje kwotę i dzień wpłaty, chyba że szef wpisał je już sam.
+  w.setDescription(tekstOpisu_(w).replace(/^Kaucja:[ \t]*$/m,
+    'Kaucja: ' + KAUCJA.replace(/\D/g, '') + ' - ' + Utilities.formatDate(new Date(), STREFA, 'dd.MM')));
   bezpiecznie_(() => MailApp.sendEmail(z.email, 'JungleSpot: termin ' + dataPL_(z.data) + ' potwierdzony',
     'Dzień dobry,\n\npotwierdzamy rezerwację nr ' + z.numer + ' na ' + dataPL_(z.data) +
     '.\n\nW razie pytań: ' + TELEFON + '\n\nDo zobaczenia w JungleSpot!', { name: 'JungleSpot' }));
@@ -225,22 +232,41 @@ function kalendarz_(ktory, utworz) {
   return nowy;
 }
 
+function dodaj_(ktory, data, opis) {
+  const w = kalendarz_(ktory).createAllDayEvent(TYTUL, naDate_(data), { description: opis });
+  w.addPopupReminder(PRZYPOMNIENIE_MIN);
+  return w;
+}
+
 function wydarzenia_(ktory) {
   const teraz = new Date();
-  return kalendarz_(ktory).getEvents(
+  const kalendarz = ktory === 'GLOWNY' ? CalendarApp.getDefaultCalendar() : kalendarz_(ktory);
+  const lista = kalendarz.getEvents(
     new Date(teraz.getFullYear(), teraz.getMonth(), teraz.getDate()),
     new Date(teraz.getFullYear(), teraz.getMonth() + MIESIECY_NAPRZOD, teraz.getDate() + 1));
+  return ktory === 'GLOWNY'
+    ? lista.filter(w => w.getTitle().toLowerCase().indexOf(TYTUL.toLowerCase()) !== -1)
+    : lista;
 }
 
+// Po edycji w Kalendarzu Google opis bywa zapisany jako HTML, więc wraca do zwykłego tekstu.
+function tekstOpisu_(w) {
+  return (w.getDescription() || '')
+    .replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, '\n').replace(/<\/?[a-z][^>]*>/gi, '')
+    .replace(/&nbsp;|\u00a0/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+}
+
+// Ostatnie trafienie, bo wyżej jest notatka klienta, w której może być dowolny tekst.
 function numerZ_(w) {
-  const m = /^Rezerwacja nr (\d+)/.exec(w.getDescription() || '');
-  return m ? m[1] : '';
+  const m = tekstOpisu_(w).match(/^Rezerwacja nr \d+/gm);
+  return m ? m[m.length - 1].replace(/\D/g, '') : '';
 }
 
-// Liczy się każde wydarzenie, także wpisane ręcznie przez szefa (np. rezerwacja telefoniczna).
+// W kalendarzach JungleSpot liczy się każde wydarzenie, w głównym tylko te z tytułem "Wynajem".
 function dni_() {
   const oczekujace = dniKalendarza_('CZEKA');
-  const zaplacone = dniKalendarza_('ZAJETE');
+  const zaplacone = dniKalendarza_('ZAJETE').concat(dniKalendarza_('GLOWNY'))
+    .filter((d, i, lista) => lista.indexOf(d) === i).sort();
   return {
     oczekujace: oczekujace.filter(d => zaplacone.indexOf(d) === -1),
     zaplacone: zaplacone,
@@ -267,7 +293,7 @@ function dniKalendarza_(ktory) {
 
 // ---------- ZGŁOSZENIA ----------
 // Trzymane w pamięci skryptu, bo przeniesienie wydarzenia w iPhonie może zgubić
-// ukryte dane wydarzenia. Z wydarzeniem łączy je numer w pierwszej linii notatki.
+// ukryte dane wydarzenia. Z wydarzeniem łączy je numer w ostatniej linii opisu.
 function zapisz_(z) {
   const pamiec = PropertiesService.getScriptProperties();
   pamiec.setProperty('REZ_' + z.numer, JSON.stringify(z));
@@ -325,11 +351,14 @@ function sprawdz_(z) {
   return '';
 }
 
+// Układ opisu, którego szef używa w swoim kalendarzu. Wynajem i Umowę uzupełnia sam,
+// Kaucja wpisuje się przy potwierdzeniu wpłaty.
 function opis_(z) {
-  return ['Rezerwacja nr ' + z.numer, 'Telefon: ' + z.telefon, 'E-mail: ' + z.email,
-    'Rodzaj: ' + z.rodzaj, 'Kaucja: ' + KAUCJA,
-    'DJ: ' + z.dj + ', ochrona: ' + z.ochrona + ', katering: ' + z.katering + ', barman: ' + z.barman,
-    z.wiadomosc ? 'Wiadomość: ' + z.wiadomosc : ''].filter(String).join('\n');
+  const uslugi = [['dj', 'DJ'], ['ochrona', 'Ochrona'], ['katering', 'Katering'], ['barman', 'Barman']]
+    .filter(u => z[u[0]] === 'tak').map(u => u[1]).join(', ');
+  return ['Kaucja: ', 'Wynajem: ', 'Umowa: ', 'Dodatkowe usługi: ' + uslugi, 'Tel: ' + z.telefon,
+    'Imię i nazwisko: ' + z.imie, '', 'Notatka: ' + z.wiadomosc, '',
+    'Rodzaj imprezy: ' + z.rodzaj, 'E-mail: ' + z.email, 'Rezerwacja nr ' + z.numer].join('\n');
 }
 
 function naDate_(k) { const c = k.split('-').map(Number); return new Date(c[0], c[1] - 1, c[2]); }

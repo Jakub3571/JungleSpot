@@ -31,9 +31,9 @@ Jeśli szef woli zwykły Kalendarz Apple: **Ustawienia > Aplikacje > Kalendarz >
 ## Codzienna obsługa
 
 - **Nowe zgłoszenie:** pomarańczowy termin w kalendarzu i mail z przyciskiem.
-- **Wpłata doszła:** w mailu „Zabukuj lub odrzuć”, potem „Wpłata jest, zabukuj termin”. Termin robi się czerwony, klient dostaje maila. Można też edytować wydarzenie i zmienić jego kalendarz na JungleSpot ZAJĘTE.
+- **Wpłata doszła:** w mailu „Zabukuj lub odrzuć”, potem „Wpłata jest, zabukuj termin”. Termin robi się czerwony, w opisie wpisuje się kaucja z datą, klient dostaje maila. Można też edytować wydarzenie i zmienić jego kalendarz na JungleSpot ZAJĘTE.
 - **Odrzucenie:** przycisk z maila (klient dostaje maila) albo usunięcie wydarzenia (bez maila).
-- **Rezerwacja telefoniczna:** dodaj wydarzenie w kalendarzu JungleSpot ZAJĘTE, a strona zablokuje ten dzień.
+- **Rezerwacja telefoniczna:** dodaj wydarzenie w kalendarzu JungleSpot ZAJĘTE albo, tak jak dotąd, wydarzenie „Wynajem” w głównym kalendarzu. Strona zablokuje ten dzień. Inne wydarzenia z głównego kalendarza nie blokują niczego.
 
 ## Gdy zmienia się kod skryptu
 
