@@ -1,5 +1,8 @@
-// Rezerwacje obsługuje funkcja Netlify: netlify/functions/rezerwacje.mjs
-const API_REZERWACJI = '/api/rezerwacje';
+// ============================================================
+// KONFIGURACJA — adres wdrożenia Apps Script
+// Dopóki pusty, formularz prosi o telefon zamiast udawać rezerwację.
+// ============================================================
+const APPS_SCRIPT_URL = '';
 
 // ===== MENU MOBILNE =====
 const menuToggle = document.getElementById('menu-toggle');
@@ -79,8 +82,10 @@ function formatujDate(d) {
 }
 
 async function pobierzDni() {
+  if (!APPS_SCRIPT_URL) return;
+
   try {
-    const odpowiedz = await fetch(API_REZERWACJI);
+    const odpowiedz = await fetch(APPS_SCRIPT_URL);
     const dane = await odpowiedz.json();
     oczekujaceDni = new Set(dane.oczekujace || []);
     zaplaconeDni = new Set(dane.zaplacone || []);
@@ -204,15 +209,21 @@ if (bookingForm) {
       return;
     }
 
+    if (!APPS_SCRIPT_URL) {
+      formStatus.textContent = 'Rezerwacja online jest chwilowo niedostępna. Zadzwoń: 667 436 655.';
+      formStatus.className = 'form-status error';
+      return;
+    }
+
     const przycisk = bookingForm.querySelector('button[type="submit"]');
     przycisk.disabled = true;
     formStatus.textContent = 'Wysyłanie...';
     formStatus.className = 'form-status';
 
     try {
-      const odpowiedz = await fetch(API_REZERWACJI, {
+      const odpowiedz = await fetch(APPS_SCRIPT_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           imie: imie,
           email: email,
