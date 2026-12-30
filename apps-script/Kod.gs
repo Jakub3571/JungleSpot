@@ -11,6 +11,8 @@
 // Instrukcja uruchomienia: apps-script/INSTRUKCJA.md
 // ============================================================
 
+// Widać ją w dzienniku po uruchomieniu ustaw(), żeby było jasne, który kod działa.
+const WERSJA = '30.12.2026, wersja 6';
 // Adres, na który szef dostaje powiadomienia. Pusty = konto, na którym działa skrypt.
 const EMAIL_SZEFA = '';
 // true: pomarańczowego dnia nikt inny nie może wybrać. false: blokuje dopiero czerwony.
@@ -36,6 +38,12 @@ function ustaw() {
   if (Session.getScriptTimeZone() !== STREFA) {
     throw new Error('Ustaw strefę czasową projektu na ' + STREFA + ' (Ustawienia projektu).');
   }
+  console.log('Kod: ' + WERSJA);
+  // Licznik zaczyna od losowej liczby, żeby numery nie powtarzały się z innymi kopiami skryptu.
+  const pamiec = PropertiesService.getScriptProperties();
+  if (Number(pamiec.getProperty('NUMER') || 0) < 10000) {
+    pamiec.setProperty('NUMER', String(10000 + Math.floor(Math.random() * 80000)));
+  }
   const kalendarz = CalendarApp.getDefaultCalendar();
   // Usuwa stare wyzwalacze, także te z poprzedniej wersji z dwoma kalendarzami.
   ScriptApp.getProjectTriggers()
@@ -46,6 +54,7 @@ function ustaw() {
   ScriptApp.newTrigger('poZmianieKalendarza').timeBased().everyMinutes(10).create();
   console.log('Gotowe. Rezerwacje będą w kalendarzu: ' + kalendarz.getName() + ' (' + kalendarz.getId() + ')');
   poZmianieKalendarza();
+  console.log('Koniec sprawdzania.');
 }
 
 // ---------- STRONA PYTA O ZAJĘTE TERMINY ----------
@@ -127,8 +136,11 @@ function sprawdzWszystkie_() {
   return znikniete;
 }
 
+// Znane wydarzenie poznaje tylko po identyfikatorze. Sam numer z opisu nie wystarcza, bo szef może
+// skopiować opis do innego wydarzenia i wtedy usunięcie oryginału przeszłoby niezauważone.
 function toZgloszenie_(w, z) {
-  return (z.wydarzenie && w.getId() === z.wydarzenie) || numerZ_(w) === z.numer;
+  if (z.wydarzenie) return w.getId() === z.wydarzenie;
+  return numerZ_(w) === z.numer && tekstOpisu_(w).indexOf(z.email) !== -1;
 }
 
 function sprawdzKolor_(w, z) {
@@ -185,7 +197,10 @@ function cofnij_(w, z) {
 // Usunięcie = odrzucenie. Mail wychodzi dopiero, gdy wydarzenia nie ma przy dwóch sprawdzeniach
 // i nie zostało przeniesione na odległą datę ani do innego kalendarza.
 function sprawdzUsuniecie_(z) {
-  if (z.data < klucz_(new Date())) return false;
+  if (z.data < klucz_(new Date())) {
+    console.log('Rezerwacja ' + z.numer + ': termin minął, maila nie wysyłam.');
+    return false;
+  }
   if (!z.brakOd) {
     z.brakOd = Date.now();
     zapisz_(z);
@@ -194,8 +209,8 @@ function sprawdzUsuniecie_(z) {
   if (Date.now() - z.brakOd < USUNIECIE_PO_SEK * 1000) return false;
 
   const teraz = new Date();
-  const od = new Date(teraz.getFullYear() - 1, teraz.getMonth(), 1);
-  const doKiedy = new Date(teraz.getFullYear() + 5, teraz.getMonth(), 1);
+  const od = new Date(teraz.getFullYear(), teraz.getMonth() - 3, 1);
+  const doKiedy = new Date(teraz.getFullYear() + 4, teraz.getMonth(), 1);
   const jest = CalendarApp.getAllOwnedCalendars()
     .some(k => k.getEvents(od, doKiedy).some(w => toZgloszenie_(w, z)));
   if (jest) {
