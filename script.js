@@ -2,7 +2,7 @@
 // KONFIGURACJA — adres wdrożenia Apps Script
 // Dopóki pusty, formularz prosi o telefon zamiast udawać rezerwację.
 // ============================================================
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyoxQariPMUIgl1LD_4a8Qf4aIC-Av1HKpnsgQJODoboEeMf42skJcMx12mRSoQyBB44Q/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBILXBgNI_N1xqb2JNLgcxMahsBtbyDZrifosJuwaGKc3YBTdGl6eB_Gxb_XK8u8ZzRw/exec';
 
 // ===== MENU MOBILNE =====
 const menuToggle = document.getElementById('menu-toggle');
