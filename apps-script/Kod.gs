@@ -19,8 +19,8 @@ const BLOKUJ_OCZEKUJACE = true;
 const TYTUL = 'Wynajem';
 // Przypomnienie dzień przed o 17:00, czyli 7 godzin przed północą.
 const PRZYPOMNIENIE_MIN = 7 * 60;
-// Tyle minut wydarzenie musi zniknąć z kalendarza, zanim klient dostanie maila o odrzuceniu.
-const USUNIECIE_PO_MIN = 5;
+// Tyle sekund wydarzenia musi nie być w kalendarzu, zanim klient dostanie maila o odrzuceniu.
+const USUNIECIE_PO_SEK = 60;
 const STREFA = 'Europe/Warsaw';
 const MIESIECY_NAPRZOD = 24;
 const MAX_OCZEKUJACYCH_NA_OSOBE = 2;
@@ -45,6 +45,7 @@ function ustaw() {
   // Regularne sprawdzanie: zapas dla zmian koloru i potwierdzanie, że wydarzenie na pewno usunięto.
   ScriptApp.newTrigger('poZmianieKalendarza').timeBased().everyMinutes(10).create();
   console.log('Gotowe. Rezerwacje będą w kalendarzu: ' + kalendarz.getName() + ' (' + kalendarz.getId() + ')');
+  poZmianieKalendarza();
 }
 
 // ---------- STRONA PYTA O ZAJĘTE TERMINY ----------
@@ -101,17 +102,29 @@ function doPost(e) {
 
 // ---------- SZEF ZMIENIŁ COŚ W KALENDARZU ----------
 function poZmianieKalendarza() {
+  if (!sprawdzWszystkie_()) return;
+  // Coś zniknęło z kalendarza: po chwili sprawdza drugi raz i dopiero wtedy odrzuca.
+  console.log('Brakuje wydarzenia. Za minutę sprawdzę ponownie, poczekaj...');
+  Utilities.sleep((USUNIECIE_PO_SEK + 5) * 1000);
+  sprawdzWszystkie_();
+}
+
+// Zwraca true, gdy jakieś zgłoszenie właśnie zniknęło z kalendarza.
+function sprawdzWszystkie_() {
   const blokada = LockService.getScriptLock();
-  if (!blokada.tryLock(15000)) return;
+  if (!blokada.tryLock(15000)) return false;
+  let znikniete = false;
   try {
     const wydarzenia = rezerwacje_(); // błąd odczytu przerywa całość, więc nikt nie dostanie maila przez awarię
     zgloszenia_().forEach(z => {
       const w = wydarzenia.filter(x => toZgloszenie_(x, z))[0];
-      if (w) sprawdzKolor_(w, z); else sprawdzUsuniecie_(z);
+      console.log('Rezerwacja ' + z.numer + ' na ' + z.data + ': ' + z.status + ', w kalendarzu: ' + (w ? 'tak' : 'NIE'));
+      if (w) sprawdzKolor_(w, z); else if (sprawdzUsuniecie_(z)) znikniete = true;
     });
   } finally {
     blokada.releaseLock();
   }
+  return znikniete;
 }
 
 function toZgloszenie_(w, z) {
@@ -169,30 +182,44 @@ function cofnij_(w, z) {
     'Potwierdzimy go osobną wiadomością po zaksięgowaniu wpłaty kaucji.\n\nPrzepraszamy za zamieszanie. W razie pytań: ' + TELEFON));
 }
 
-// Usunięcie = odrzucenie. Mail wychodzi dopiero, gdy wydarzenia nie ma przez kilka minut
+// Usunięcie = odrzucenie. Mail wychodzi dopiero, gdy wydarzenia nie ma przy dwóch sprawdzeniach
 // i nie zostało przeniesione na odległą datę ani do innego kalendarza.
 function sprawdzUsuniecie_(z) {
-  if (!z.wydarzenie || z.data < klucz_(new Date())) return;
+  if (z.data < klucz_(new Date())) return false;
   if (!z.brakOd) {
     z.brakOd = Date.now();
     zapisz_(z);
-    return;
+    return true;
   }
-  if (Date.now() - z.brakOd < USUNIECIE_PO_MIN * 60000) return;
+  if (Date.now() - z.brakOd < USUNIECIE_PO_SEK * 1000) return false;
 
   const teraz = new Date();
   const od = new Date(teraz.getFullYear() - 1, teraz.getMonth(), 1);
   const doKiedy = new Date(teraz.getFullYear() + 5, teraz.getMonth(), 1);
   const jest = CalendarApp.getAllOwnedCalendars()
     .some(k => k.getEvents(od, doKiedy).some(w => toZgloszenie_(w, z)));
-  if (jest) return;
+  if (jest) {
+    console.log('Rezerwacja ' + z.numer + ' jest w innym miejscu kalendarza, maila nie wysyłam.');
+    return false;
+  }
 
-  PropertiesService.getScriptProperties().deleteProperty('REZ_' + z.numer);
   const dzien = dataPL_(z.data);
-  bezpiecznie_(() => mailDoKlienta_(z.email, 'JungleSpot: termin ' + dzien, 'Dzień dobry,\n\n' +
-    (z.status === 'zajete' ? 'rezerwacja nr ' + z.numer + ' na ' + dzien + ' została anulowana'
-      : 'niestety nie możemy potwierdzić rezerwacji na ' + dzien) +
-    '. Zapraszamy do wyboru innego dnia lub kontaktu: ' + TELEFON + '.'));
+  try {
+    mailDoKlienta_(z.email, 'JungleSpot: termin ' + dzien, 'Dzień dobry,\n\n' +
+      (z.status === 'zajete' ? 'rezerwacja nr ' + z.numer + ' na ' + dzien + ' została anulowana'
+        : 'niestety nie możemy potwierdzić rezerwacji na ' + dzien) +
+      '. Zapraszamy do wyboru innego dnia lub kontaktu: ' + TELEFON + '.');
+    console.log('Rezerwacja ' + z.numer + ': wysłano mail o odrzuceniu.');
+  } catch (blad) {
+    console.error('Rezerwacja ' + z.numer + ': mail o odrzuceniu nie wyszedł: ' + blad);
+    z.proby = (z.proby || 0) + 1;
+    if (z.proby < 5) { // spróbuje przy następnym sprawdzaniu
+      zapisz_(z);
+      return false;
+    }
+  }
+  PropertiesService.getScriptProperties().deleteProperty('REZ_' + z.numer);
+  return false;
 }
 
 // ---------- MAILE ----------
