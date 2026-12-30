@@ -26,8 +26,8 @@ const KAUCJA = '800zł';
 const TELEFON = '667 436 655';
 const ODBIORCA = 'DANIEL KOWALSKI WYNAJEM';
 const NUMER_KONTA = '50 1020 1909 0000 3902 0335 4578';
-// Stopka pierwszego maila do klienta. Skrypt nie dołącza sam stopki ustawionej w Gmailu.
-const STOPKA = 'JungleSpot\ntel. ' + TELEFON;
+// Stopka każdego maila do klienta. Skrypt nie dołącza sam stopki ustawionej w Gmailu.
+const STOPKA = ['Jungle Spot Imprezowe Studio', 'Żwirki i Wigury 4A/15, 80-463 Gdańsk', 'tel: ' + TELEFON, 'junglespot.pl'].join('\n');
 
 // ---------- URUCHOM RAZ, RĘCZNIE ----------
 function ustaw() {
@@ -158,9 +158,9 @@ function decyzja(numer, token, co) {
     if (co === 'odrzuc') {
       czeka.forEach(w => w.deleteEvent());
       PropertiesService.getScriptProperties().deleteProperty('REZ_' + z.numer);
-      bezpiecznie_(() => MailApp.sendEmail(z.email, 'JungleSpot: termin ' + dataPL_(z.data),
+      bezpiecznie_(() => mailDoKlienta_(z.email, 'JungleSpot: termin ' + dataPL_(z.data),
         'Dzień dobry,\n\nniestety nie możemy potwierdzić rezerwacji na ' + dataPL_(z.data) +
-        '. Zapraszamy do wyboru innego dnia lub kontaktu: ' + TELEFON + '.\n\nJungleSpot', { name: 'JungleSpot' }));
+        '. Zapraszamy do wyboru innego dnia lub kontaktu: ' + TELEFON + '.'));
       return 'Odrzucone. Dzień jest znowu wolny, klient dostał maila.';
     }
     return 'Nieznana decyzja.';
@@ -176,9 +176,9 @@ function oznaczZajete_(w, z) {
   // Wpisuje kwotę i dzień wpłaty, chyba że szef wpisał je już sam.
   w.setDescription(tekstOpisu_(w).replace(/^Kaucja:[ \t]*$/m,
     'Kaucja: ' + KAUCJA.replace(/\D/g, '') + ' - ' + Utilities.formatDate(new Date(), STREFA, 'dd.MM')));
-  bezpiecznie_(() => MailApp.sendEmail(z.email, 'JungleSpot: termin ' + dataPL_(z.data) + ' potwierdzony',
+  bezpiecznie_(() => mailDoKlienta_(z.email, 'JungleSpot: termin ' + dataPL_(z.data) + ' potwierdzony',
     'Dzień dobry,\n\npotwierdzamy rezerwację nr ' + z.numer + ' na ' + dataPL_(z.data) +
-    '.\n\nW razie pytań: ' + TELEFON + '\n\nDo zobaczenia w JungleSpot!', { name: 'JungleSpot' }));
+    '.\n\nW razie pytań: ' + TELEFON + '\n\nDo zobaczenia w JungleSpot!'));
 }
 
 // ---------- MAILE ----------
@@ -197,9 +197,13 @@ function mailDoSzefa_(z) {
     });
 }
 
+function mailDoKlienta_(email, temat, tresc) {
+  MailApp.sendEmail(email, temat, tresc + '\n\n' + STOPKA, { name: 'JungleSpot' });
+}
+
 function mailDoKlientaZgloszenie_(z) {
   const dzien = dataPL_(z.data);
-  MailApp.sendEmail(z.email, 'JungleSpot: zgłoszenie rezerwacji na ' + dzien, [
+  mailDoKlienta_(z.email, 'JungleSpot: zgłoszenie rezerwacji na ' + dzien, [
     'Dzień dobry,',
     '',
     'otrzymaliśmy zgłoszenie rezerwacji nr ' + z.numer + ' na ' + dzien + '. Celem potwierdzenia rezerwacji prosimy ' +
@@ -212,10 +216,8 @@ function mailDoKlientaZgloszenie_(z) {
     '',
     'Następnie przygotujemy dla Państwa umowę najmu, przelew za wynajem należy wykonać oddzielnie dopiero po odesłaniu ' +
       'podpisanej umowy. Jeśli chcą Państwo obejrzeć salę przed podjęciem decyzji lub mają Państwo dodatkowe pytania ' +
-      'zapraszamy do kontaktu.',
-    '',
-    STOPKA
-  ].join('\n'), { name: 'JungleSpot' });
+      'zapraszamy do kontaktu.'
+  ].join('\n'));
 }
 
 // ---------- KALENDARZ ----------
