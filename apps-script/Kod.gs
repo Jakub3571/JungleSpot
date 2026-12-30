@@ -12,7 +12,7 @@
 // ============================================================
 
 // Widać ją w dzienniku po uruchomieniu ustaw(), żeby było jasne, który kod działa.
-const WERSJA = '30.12.2026, wersja 6';
+const WERSJA = '30.12.2026, wersja 7';
 // Adres, na który szef dostaje powiadomienia. Pusty = konto, na którym działa skrypt.
 const EMAIL_SZEFA = '';
 // true: pomarańczowego dnia nikt inny nie może wybrać. false: blokuje dopiero czerwony.
@@ -51,7 +51,8 @@ function ustaw() {
     .forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('poZmianieKalendarza').forUserCalendar(kalendarz.getId()).onEventUpdated().create();
   // Regularne sprawdzanie: zapas dla zmian koloru i potwierdzanie, że wydarzenie na pewno usunięto.
-  ScriptApp.newTrigger('poZmianieKalendarza').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('poZmianieKalendarza').timeBased().everyMinutes(5).create();
+  console.log('Automatyczne sprawdzanie włączone, reguły: ' + ScriptApp.getProjectTriggers().length + ' (powinny być 2).');
   console.log('Gotowe. Rezerwacje będą w kalendarzu: ' + kalendarz.getName() + ' (' + kalendarz.getId() + ')');
   poZmianieKalendarza();
   console.log('Koniec sprawdzania.');
@@ -110,8 +111,15 @@ function doPost(e) {
 }
 
 // ---------- SZEF ZMIENIŁ COŚ W KALENDARZU ----------
-function poZmianieKalendarza() {
-  if (!sprawdzWszystkie_()) return;
+function poZmianieKalendarza(e) {
+  const poZmianie = Boolean(e && e.calendarId); // Google zgłosił zmianę, a nie zwykłe sprawdzanie co 5 minut
+  let znikniete = sprawdzWszystkie_();
+  if (poZmianie && !znikniete) {
+    // Tuż po usunięciu Google może jeszcze przez chwilę pokazywać wydarzenie.
+    Utilities.sleep(20000);
+    znikniete = sprawdzWszystkie_();
+  }
+  if (!znikniete) return;
   // Coś zniknęło z kalendarza: po chwili sprawdza drugi raz i dopiero wtedy odrzuca.
   console.log('Brakuje wydarzenia. Za minutę sprawdzę ponownie, poczekaj...');
   Utilities.sleep((USUNIECIE_PO_SEK + 5) * 1000);
