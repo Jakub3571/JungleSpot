@@ -28,9 +28,12 @@ Kolory trzeba zmieniać w aplikacji Kalendarz Google. Kalendarz Apple nie pokazu
 
 ## Codzienna obsługa
 
+Wszystko robi się kolorem w Kalendarzu Google. Mail do szefa tylko informuje.
+
 - **Nowe zgłoszenie:** pomarańczowe wydarzenie „Wynajem” i mail.
-- **Wpłata doszła:** szef zmienia kolor wydarzenia na zwykły czerwony. Klient dostaje maila, a w opisie wpisuje się kaucja z datą. To samo robi przycisk „Wpłata jest, zabukuj termin” z maila.
-- **Inny odcień:** jeśli skrypt go nie rozpozna, szef dostanie maila z pytaniem i przyciskiem.
-- **Odrzucenie:** przycisk z maila (klient dostaje maila) albo usunięcie wydarzenia (bez maila).
-- **Rezerwacja telefoniczna:** jak dotąd, wydarzenie z „Wynajem” w tytule, w dowolnym kolorze. Strona zablokuje ten dzień, żaden mail nie wychodzi.
+- **Wpłata doszła:** zmień kolor na zwykły czerwony. Klient dostaje potwierdzenie, a w opisie wpisuje się kaucja z datą.
+- **Czerwony przez pomyłkę:** zmień kolor z powrotem na pomarańczowy. Termin znowu czeka, wpis kaucji znika, a klient dostaje sprostowanie. Ponowny czerwony wysyła potwierdzenie jeszcze raz.
+- **Odrzucenie:** usuń wydarzenie. Dzień od razu jest wolny, a klient po kilku–kilkunastu minutach dostaje maila. Jeśli usuniesz przez pomyłkę i przywrócisz je w ciągu 5 minut, mail nie wyjdzie.
+- **Inny odcień:** jeśli skrypt go nie rozpozna, szef dostanie maila z prośbą o zwykły czerwony.
+- **Rezerwacja telefoniczna:** jak dotąd, wydarzenie z „Wynajem” w tytule, w dowolnym kolorze. Blokuje dzień i nigdy nie wysyła maili, także po usunięciu.
 - Nie usuwaj z opisu ostatniej linii „Rezerwacja nr …”, bo po niej skrypt rozpoznaje zgłoszenie.

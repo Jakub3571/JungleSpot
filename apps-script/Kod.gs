@@ -3,9 +3,10 @@
 //
 // Wszystko jest w jednym, głównym kalendarzu konta lokalu ("Mój kalendarz"):
 //   pomarańczowe wydarzenie "Wynajem" = zgłoszenie ze strony czeka na wpłatę
-//   czerwone                          = zabukowane; zmiana koloru na czerwony wysyła mail do klienta
+//   czerwone                          = zabukowane, klient dostaje potwierdzenie
+//   z czerwonego znów pomarańczowe    = pomyłka cofnięta, klient dostaje sprostowanie
+//   usunięte                          = odrzucone, klient dostaje maila, dzień jest wolny
 //   "Wynajem" w innym kolorze         = rezerwacja wpisana ręcznie, też zajmuje dzień
-//   brak takiego wydarzenia           = termin wolny
 //
 // Instrukcja uruchomienia: apps-script/INSTRUKCJA.md
 // ============================================================
@@ -18,6 +19,8 @@ const BLOKUJ_OCZEKUJACE = true;
 const TYTUL = 'Wynajem';
 // Przypomnienie dzień przed o 17:00, czyli 7 godzin przed północą.
 const PRZYPOMNIENIE_MIN = 7 * 60;
+// Tyle minut wydarzenie musi zniknąć z kalendarza, zanim klient dostanie maila o odrzuceniu.
+const USUNIECIE_PO_MIN = 5;
 const STREFA = 'Europe/Warsaw';
 const MIESIECY_NAPRZOD = 24;
 const MAX_OCZEKUJACYCH_NA_OSOBE = 2;
@@ -39,15 +42,13 @@ function ustaw() {
     .filter(t => t.getHandlerFunction() === 'poZmianieKalendarza')
     .forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('poZmianieKalendarza').forUserCalendar(kalendarz.getId()).onEventUpdated().create();
-  // Zapas, gdyby Google nie zgłosił którejś zmiany.
-  ScriptApp.newTrigger('poZmianieKalendarza').timeBased().everyHours(1).create();
+  // Regularne sprawdzanie: zapas dla zmian koloru i potwierdzanie, że wydarzenie na pewno usunięto.
+  ScriptApp.newTrigger('poZmianieKalendarza').timeBased().everyMinutes(10).create();
   console.log('Gotowe. Rezerwacje będą w kalendarzu: ' + kalendarz.getName() + ' (' + kalendarz.getId() + ')');
 }
 
-// ---------- STRONA PYTA O TERMINY / SZEF KLIKA LINK Z MAILA ----------
-function doGet(e) {
-  const p = (e && e.parameter) || {};
-  if (p.numer) return stronaDecyzji_(p.numer, p.token);
+// ---------- STRONA PYTA O ZAJĘTE TERMINY ----------
+function doGet() {
   return json_(dni_());
 }
 
@@ -81,13 +82,12 @@ function doPost(e) {
     }
 
     z.numer = nowyNumer_();
-    z.token = Utilities.getUuid();
-
     z.status = 'oczekuje';
-    zapisz_(z);
     const w = CalendarApp.getDefaultCalendar().createAllDayEvent(TYTUL, naDate_(z.data), { description: opis_(z) });
     w.setColor(CalendarApp.EventColor.ORANGE);
     w.addPopupReminder(PRZYPOMNIENIE_MIN);
+    z.wydarzenie = w.getId();
+    zapisz_(z);
   } finally {
     blokada.releaseLock();
   }
@@ -99,109 +99,111 @@ function doPost(e) {
   return json_({ ok: true, numer: z.numer, dataPL: dataPL_(z.data) });
 }
 
-// ---------- SZEF ZMIENIŁ KOLOR W KALENDARZU ----------
+// ---------- SZEF ZMIENIŁ COŚ W KALENDARZU ----------
 function poZmianieKalendarza() {
   const blokada = LockService.getScriptLock();
   if (!blokada.tryLock(15000)) return;
   try {
-    rezerwacje_().forEach(w => {
-      const z = zgloszenie_(numerZ_(w));
-      if (!z || z.status !== 'oczekuje') return;
-      if (czerwone_(w)) {
-        oznaczZajete_(w, z);
-      } else if (!znanyKolor_(w) && !z.zapytano) {
-        // Nowe odcienie Google mogą być nieczytelne dla skryptu. Lepiej zapytać szefa,
-        // niż wysłać klientowi potwierdzenie przez pomyłkę.
-        z.zapytano = true;
-        zapisz_(z);
-        bezpiecznie_(() => mailDoSzefa_(z, 'Czy zabukować? ' + dataPL_(z.data) + ': ' + z.imie,
-          'Kolor tego terminu się zmienił, ale skrypt nie rozpoznaje odcienia. Jeśli wpłata jest, zabukuj termin przyciskiem.'));
-      }
+    const wydarzenia = rezerwacje_(); // błąd odczytu przerywa całość, więc nikt nie dostanie maila przez awarię
+    zgloszenia_().forEach(z => {
+      const w = wydarzenia.filter(x => toZgloszenie_(x, z))[0];
+      if (w) sprawdzKolor_(w, z); else sprawdzUsuniecie_(z);
     });
   } finally {
     blokada.releaseLock();
   }
 }
 
-// ---------- DECYZJA SZEFA Z LINKU W MAILU ----------
-// Sam link tylko pokazuje stronę. Dopiero przycisk zmienia termin, bo programy
-// pocztowe potrafią same otwierać linki z maili.
-function stronaDecyzji_(numer, token) {
-  const z = zgloszenie_(numer, token);
-  if (!z) return html_('<h1>Nie ma takiego zgłoszenia</h1><p>Termin został zwolniony albo link jest nieprawidłowy.</p>');
-
-  const info = '<h1>' + esc_(z.imie) + '</h1><p class="d">' + dataPL_(z.data) + '</p><pre>' + esc_(opis_(z)) + '</pre>';
-  if (z.status !== 'oczekuje') return html_(info + '<p>Ten termin jest już zabukowany.</p>');
-
-  const dane = JSON.stringify([z.numer, z.token]);
-  return html_(info +
-    '<div id="p"><button class="t" onclick="d(\'potwierdz\')">Wpłata jest, zabukuj termin</button>' +
-    '<button class="n" onclick="d(\'odrzuc\')">Odrzuć i zwolnij dzień</button></div><p id="s"></p>' +
-    '<script>var a=' + dane + ';function d(x){document.getElementById("p").style.display="none";' +
-    'var s=document.getElementById("s");s.textContent="Zapisuję...";' +
-    'google.script.run.withSuccessHandler(function(t){s.textContent=t})' +
-    '.withFailureHandler(function(){s.textContent="Nie udało się. Odśwież stronę i spróbuj ponownie."})' +
-    '.decyzja(a[0],a[1],x)}</script>');
+function toZgloszenie_(w, z) {
+  return (z.wydarzenie && w.getId() === z.wydarzenie) || numerZ_(w) === z.numer;
 }
 
-function decyzja(numer, token, co) {
-  const blokada = LockService.getScriptLock();
-  blokada.waitLock(15000);
-  try {
-    const z = zgloszenie_(numer, token);
-    if (!z) return 'Tego zgłoszenia już nie ma.';
-    if (z.status !== 'oczekuje') return 'Ten termin jest już zabukowany.';
-    const w = rezerwacje_().filter(x => numerZ_(x) === z.numer)[0];
+function sprawdzKolor_(w, z) {
+  const przed = JSON.stringify(z);
+  z.wydarzenie = w.getId();
+  z.data = klucz_(poczatek_(w)); // szef mógł przesunąć termin
+  delete z.brakOd;
+  if (znanyKolor_(w)) delete z.zapytano;
 
-    if (co === 'potwierdz') {
-      if (!w) return 'Tego wydarzenia nie ma już w kalendarzu. Dodaj je ręcznie z tytułem ' + TYTUL + '.';
-      const dzien = klucz_(poczatek_(w)); // szef mógł przesunąć zgłoszenie na inny dzień
-      const inne = rezerwacje_().filter(x => numerZ_(x) !== z.numer && !pomaranczowe_(x));
-      if (dniWydarzen_(inne).indexOf(dzien) !== -1) return 'Ten dzień jest już zabukowany przez kogoś innego.';
-      oznaczZajete_(w, z);
-      return 'Zabukowane. Termin jest na czerwono, klient dostał maila.';
-    }
-    if (co === 'odrzuc') {
-      if (w) w.deleteEvent();
-      PropertiesService.getScriptProperties().deleteProperty('REZ_' + z.numer);
-      bezpiecznie_(() => mailDoKlienta_(z.email, 'JungleSpot: termin ' + dataPL_(z.data),
-        'Dzień dobry,\n\nniestety nie możemy potwierdzić rezerwacji na ' + dataPL_(z.data) +
-        '. Zapraszamy do wyboru innego dnia lub kontaktu: ' + TELEFON + '.'));
-      return 'Odrzucone. Dzień jest znowu wolny, klient dostał maila.';
-    }
-    return 'Nieznana decyzja.';
-  } finally {
-    blokada.releaseLock();
+  if (z.status === 'oczekuje' && czerwone_(w)) {
+    zabukuj_(w, z);
+  } else if (z.status === 'zajete' && pomaranczowe_(w)) {
+    cofnij_(w, z);
+  } else if (z.status === 'oczekuje' && !znanyKolor_(w) && !z.zapytano) {
+    // Lepiej dopytać szefa, niż wysłać klientowi potwierdzenie przez pomyłkę.
+    z.zapytano = true;
+    zapisz_(z);
+    bezpiecznie_(() => mailDoSzefa_(z, 'Nieznany kolor: ' + dataPL_(z.data) + ', ' + z.imie,
+      'Kolor tego terminu się zmienił, ale skrypt nie rozpoznaje odcienia, więc klient nic nie dostał. ' +
+      'Jeśli wpłata jest, wybierz w kalendarzu zwykły czerwony.'));
+  } else if (JSON.stringify(z) !== przed) {
+    zapisz_(z);
   }
 }
 
-function oznaczZajete_(w, z) {
+function zabukuj_(w, z) {
   z.status = 'zajete';
-  z.data = klucz_(poczatek_(w));
-  zapisz_(z);
-  w.setColor(CalendarApp.EventColor.RED);
+  const opis = tekstOpisu_(w);
   // Wpisuje kwotę i dzień wpłaty, chyba że szef wpisał je już sam.
-  w.setDescription(tekstOpisu_(w).replace(/^Kaucja:[ \t]*$/m,
-    'Kaucja: ' + KAUCJA.replace(/\D/g, '') + ' - ' + Utilities.formatDate(new Date(), STREFA, 'dd.MM')));
+  if (/^Kaucja:[ \t]*$/m.test(opis)) {
+    z.kaucja = 'Kaucja: ' + KAUCJA.replace(/\D/g, '') + ' - ' + Utilities.formatDate(new Date(), STREFA, 'dd.MM');
+    w.setDescription(opis.replace(/^Kaucja:[ \t]*$/m, z.kaucja));
+  }
+  zapisz_(z);
   bezpiecznie_(() => mailDoKlienta_(z.email, 'JungleSpot: termin ' + dataPL_(z.data) + ' potwierdzony',
     'Dzień dobry,\n\npotwierdzamy rezerwację nr ' + z.numer + ' na ' + dataPL_(z.data) +
     '.\n\nW razie pytań: ' + TELEFON + '\n\nDo zobaczenia w JungleSpot!'));
 }
 
+// Czerwony był pomyłką: termin znowu czeka, a klient dowiaduje się, że potwierdzenie nie obowiązuje.
+function cofnij_(w, z) {
+  z.status = 'oczekuje';
+  if (z.kaucja) { // tylko wpis skryptu, wpis szefa zostaje
+    w.setDescription(tekstOpisu_(w).split('\n').map(l => (l.trim() === z.kaucja ? 'Kaucja: ' : l)).join('\n'));
+    delete z.kaucja;
+  }
+  zapisz_(z);
+  bezpiecznie_(() => mailDoKlienta_(z.email, 'JungleSpot: termin ' + dataPL_(z.data) + ' czeka na potwierdzenie',
+    'Dzień dobry,\n\npoprzednia wiadomość z potwierdzeniem rezerwacji nr ' + z.numer + ' na ' + dataPL_(z.data) +
+    ' została wysłana przez pomyłkę. Termin jest dla Państwa wstępnie zarezerwowany i nadal czeka na potwierdzenie. ' +
+    'Potwierdzimy go osobną wiadomością po zaksięgowaniu wpłaty kaucji.\n\nPrzepraszamy za zamieszanie. W razie pytań: ' + TELEFON));
+}
+
+// Usunięcie = odrzucenie. Mail wychodzi dopiero, gdy wydarzenia nie ma przez kilka minut
+// i nie zostało przeniesione na odległą datę ani do innego kalendarza.
+function sprawdzUsuniecie_(z) {
+  if (!z.wydarzenie || z.data < klucz_(new Date())) return;
+  if (!z.brakOd) {
+    z.brakOd = Date.now();
+    zapisz_(z);
+    return;
+  }
+  if (Date.now() - z.brakOd < USUNIECIE_PO_MIN * 60000) return;
+
+  const teraz = new Date();
+  const od = new Date(teraz.getFullYear() - 1, teraz.getMonth(), 1);
+  const doKiedy = new Date(teraz.getFullYear() + 5, teraz.getMonth(), 1);
+  const jest = CalendarApp.getAllOwnedCalendars()
+    .some(k => k.getEvents(od, doKiedy).some(w => toZgloszenie_(w, z)));
+  if (jest) return;
+
+  PropertiesService.getScriptProperties().deleteProperty('REZ_' + z.numer);
+  const dzien = dataPL_(z.data);
+  bezpiecznie_(() => mailDoKlienta_(z.email, 'JungleSpot: termin ' + dzien, 'Dzień dobry,\n\n' +
+    (z.status === 'zajete' ? 'rezerwacja nr ' + z.numer + ' na ' + dzien + ' została anulowana'
+      : 'niestety nie możemy potwierdzić rezerwacji na ' + dzien) +
+    '. Zapraszamy do wyboru innego dnia lub kontaktu: ' + TELEFON + '.'));
+}
+
 // ---------- MAILE ----------
 function mailDoSzefa_(z, temat, wstep) {
-  const link = ScriptApp.getService().getUrl() + '?numer=' + z.numer + '&token=' + z.token;
   MailApp.sendEmail(EMAIL_SZEFA || Session.getEffectiveUser().getEmail(),
     temat || 'Nowa rezerwacja ' + dataPL_(z.data) + ': ' + z.imie,
-    (wstep ? wstep + '\n\n' : '') + opis_(z) + '\n\nZabukuj albo odrzuć: ' + link,
-    {
-      name: 'JungleSpot',
-      replyTo: z.email,
-      htmlBody: '<h2>Rezerwacja: ' + dataPL_(z.data) + '</h2>' + (wstep ? '<p><b>' + esc_(wstep) + '</b></p>' : '') + '<p>' +
-        esc_(opis_(z)).replace(/\n/g, '<br>') + '</p><p><a href="' + link +
-        '" style="background:#e67c00;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">' +
-        'Zabukuj lub odrzuć</a></p>'
-    });
+    (wstep || 'Nowa rezerwacja na ' + dataPL_(z.data) + '. Jest w kalendarzu na pomarańczowo i czeka na wpłatę kaucji.') +
+    '\n\n' + opis_(z) + '\n\nW Kalendarzu Google:\n' +
+    '- wpłata doszła: zmień kolor na czerwony, klient dostanie potwierdzenie\n' +
+    '- odrzucasz rezerwację: usuń wydarzenie, klient dostanie maila, a dzień będzie wolny',
+    { name: 'JungleSpot', replyTo: z.email });
 }
 
 function mailDoKlienta_(email, temat, tresc) {
@@ -289,7 +291,7 @@ function zapisz_(z) {
   pamiec.setProperty('REZ_' + z.numer, JSON.stringify(z));
   const wczoraj = new Date();
   wczoraj.setDate(wczoraj.getDate() - 1);
-  zgloszenia_().filter(x => x.data < klucz_(wczoraj)).forEach(x => pamiec.deleteProperty('REZ_' + x.numer));
+  zgloszenia_().filter(x => x.numer !== z.numer && x.data < klucz_(wczoraj)).forEach(x => pamiec.deleteProperty('REZ_' + x.numer));
 }
 
 function zgloszenia_() {
@@ -297,11 +299,9 @@ function zgloszenia_() {
   return Object.keys(wszystko).filter(k => k.indexOf('REZ_') === 0).map(k => JSON.parse(wszystko[k]));
 }
 
-function zgloszenie_(numer, token) {
-  if (!numer) return null;
-  const tekst = PropertiesService.getScriptProperties().getProperty('REZ_' + numer);
-  const z = tekst ? JSON.parse(tekst) : null;
-  return z && (arguments.length < 2 || (token && z.token === String(token))) ? z : null;
+function zgloszenie_(numer) {
+  const tekst = numer && PropertiesService.getScriptProperties().getProperty('REZ_' + numer);
+  return tekst ? JSON.parse(tekst) : null;
 }
 
 function ileOczekujacych_(email) {
@@ -354,17 +354,7 @@ function opis_(z) {
 function naDate_(k) { const c = k.split('-').map(Number); return new Date(c[0], c[1] - 1, c[2]); }
 function klucz_(d) { return Utilities.formatDate(d, STREFA, 'yyyy-MM-dd'); }
 function dataPL_(k) { return k.split('-').reverse().join('/'); }
-function esc_(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
 function bezpiecznie_(f) { try { f(); } catch (blad) { console.error(blad); } }
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
-}
-function html_(tresc) {
-  return HtmlService.createHtmlOutput('<style>body{font:17px sans-serif;max-width:480px;margin:24px auto;padding:0 16px}' +
-    'pre{white-space:pre-wrap;font:inherit;background:#f3f3f3;padding:14px;border-radius:10px}.d{font-size:22px;font-weight:700}' +
-    'button{display:block;width:100%;padding:16px;margin:10px 0;border:0;border-radius:10px;font-size:17px;color:#fff}' +
-    '.t{background:#c62828}.n{background:#666}</style>' + tresc)
-    .setTitle('JungleSpot').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
