@@ -303,9 +303,11 @@ a { color: var(--color-green); text-decoration: none; }
   box-shadow: var(--glow-green);
 }
 
-/* Notka cennikowa — ciemna ramka wpisana w styl strony, tekst jak oryginalnie */
-.pricing-note {
+/* Ramka wyróżniająca ważny tekst: notka w cenniku, kontakt na górze strony,
+   zachęta i telefon na stronie rezerwacji */
+.note-box {
   width: fit-content;
+  max-width: 100%;
   margin: 24px auto 0;
   padding: 10px 18px;
   background: rgba(13, 10, 20, 0.88);
@@ -315,8 +317,10 @@ a { color: var(--color-green); text-decoration: none; }
   font-size: 1rem;
   color: var(--color-muted);
 }
-.pricing-note a { color: var(--color-green); }
-.pricing-note a:hover { color: #ffffff; }
+.note-box a { color: var(--color-green); }
+.note-box a:hover { color: #ffffff; }
+.hero-note { margin: 0 auto 20px; }
+.hero-note .hero-contact { margin-bottom: 0; }
 
 /* ===== MAPA ===== */
 .map-subtitle { text-align: center; font-size: 1.1rem; margin-bottom: 20px; color: var(--color-muted); }
@@ -474,11 +478,7 @@ a { color: var(--color-green); text-decoration: none; }
 }
 .checkbox-label input { width: 18px; height: 18px; accent-color: var(--color-green); }
 
-.contact-alt {
-  text-align: center;
-  margin-top: 24px;
-  color: var(--color-muted);
-}
+.contact-alt { text-align: center; }
 
 /* ===== REGULAMIN — cały tekst na ciemnej karcie (czytelność) ===== */
 .rules {
