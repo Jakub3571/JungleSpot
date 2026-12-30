@@ -17,10 +17,12 @@ const BLOKUJ_OCZEKUJACE = true;
 const STREFA = 'Europe/Warsaw';
 const MIESIECY_NAPRZOD = 24;
 const MAX_OCZEKUJACYCH_NA_OSOBE = 2;
-const KAUCJA = '800 zł';
+const KAUCJA = '800zł';
 const TELEFON = '667 436 655';
 const ODBIORCA = 'DANIEL KOWALSKI WYNAJEM';
 const NUMER_KONTA = '50 1020 1909 0000 3902 0335 4578';
+// Stopka pierwszego maila do klienta. Skrypt nie dołącza sam stopki ustawionej w Gmailu.
+const STOPKA = 'JungleSpot\ntel. ' + TELEFON;
 
 // ---------- URUCHOM RAZ, RĘCZNIE ----------
 function ustaw() {
@@ -189,12 +191,24 @@ function mailDoSzefa_(z) {
 }
 
 function mailDoKlientaZgloszenie_(z) {
-  MailApp.sendEmail(z.email, 'JungleSpot: zgłoszenie rezerwacji na ' + dataPL_(z.data),
-    'Dzień dobry,\n\notrzymaliśmy zgłoszenie rezerwacji nr ' + z.numer + ' na ' + dataPL_(z.data) +
-    '. Termin czeka na potwierdzenie.\n\nKaucja: ' + KAUCJA + '\nOdbiorca: ' + ODBIORCA +
-    '\nNumer konta: ' + NUMER_KONTA + '\nTytuł przelewu: KAUCJA ' + dataPL_(z.data) +
-    '\n\nGdy potwierdzimy termin, wyślemy osobną wiadomość. Pytania: ' + TELEFON + '\n\nJungleSpot',
-    { name: 'JungleSpot' });
+  const dzien = dataPL_(z.data);
+  MailApp.sendEmail(z.email, 'JungleSpot: zgłoszenie rezerwacji na ' + dzien, [
+    'Dzień dobry,',
+    '',
+    'otrzymaliśmy zgłoszenie rezerwacji nr ' + z.numer + ' na ' + dzien + '. Celem potwierdzenia rezerwacji prosimy ' +
+      'o wpłatę kaucji na konto w wysokości ' + KAUCJA + '. Kaucja zwracana jest na konto po zakończeniu najmu jeśli nic ' +
+      'nie zostanie uszkodzone, wszystkie informacje na ten temat znajdują się w umowie najmu.',
+    '',
+    'Odbiorca: ' + ODBIORCA,
+    'Numer konta: ' + NUMER_KONTA,
+    'Tytuł przelewu: KAUCJA ' + dzien,
+    '',
+    'Następnie przygotujemy dla Państwa umowę najmu, przelew za wynajem należy wykonać oddzielnie dopiero po odesłaniu ' +
+      'podpisanej umowy. Jeśli chcą Państwo obejrzeć salę przed podjęciem decyzji lub mają Państwo dodatkowe pytania ' +
+      'zapraszamy do kontaktu.',
+    '',
+    STOPKA
+  ].join('\n'), { name: 'JungleSpot' });
 }
 
 // ---------- KALENDARZ ----------
