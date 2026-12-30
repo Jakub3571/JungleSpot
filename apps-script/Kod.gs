@@ -17,7 +17,7 @@ const BLOKUJ_OCZEKUJACE = true;
 const STREFA = 'Europe/Warsaw';
 const MIESIECY_NAPRZOD = 24;
 const MAX_OCZEKUJACYCH_NA_OSOBE = 2;
-const KAUCJA = { tak: '400 zł', nie: '800 zł' }; // odpowiedź na "wszyscy goście 20+?"
+const KAUCJA = '800 zł';
 const TELEFON = '667 436 655';
 const ODBIORCA = 'DANIEL KOWALSKI WYNAJEM';
 const NUMER_KONTA = '50 1020 1909 0000 3902 0335 4578';
@@ -79,7 +79,6 @@ function doPost(e) {
 
     z.numer = nowyNumer_();
     z.token = Utilities.getUuid();
-    z.kwota = KAUCJA[z.wiek];
 
     z.status = 'oczekuje';
     zapisz_(z);
@@ -92,7 +91,7 @@ function doPost(e) {
   bezpiecznie_(() => mailDoSzefa_(z));
   bezpiecznie_(() => mailDoKlientaZgloszenie_(z));
 
-  return json_({ ok: true, numer: z.numer, dataPL: dataPL_(z.data), kwota: z.kwota });
+  return json_({ ok: true, numer: z.numer, dataPL: dataPL_(z.data) });
 }
 
 // ---------- SZEF PRZENIÓSŁ WYDARZENIE DO "ZAJĘTE" W IPHONIE ----------
@@ -192,7 +191,7 @@ function mailDoSzefa_(z) {
 function mailDoKlientaZgloszenie_(z) {
   MailApp.sendEmail(z.email, 'JungleSpot: zgłoszenie rezerwacji na ' + dataPL_(z.data),
     'Dzień dobry,\n\notrzymaliśmy zgłoszenie rezerwacji nr ' + z.numer + ' na ' + dataPL_(z.data) +
-    '. Termin czeka na potwierdzenie.\n\nKaucja: ' + z.kwota + '\nOdbiorca: ' + ODBIORCA +
+    '. Termin czeka na potwierdzenie.\n\nKaucja: ' + KAUCJA + '\nOdbiorca: ' + ODBIORCA +
     '\nNumer konta: ' + NUMER_KONTA + '\nTytuł przelewu: KAUCJA ' + dataPL_(z.data) +
     '\n\nGdy potwierdzimy termin, wyślemy osobną wiadomość. Pytania: ' + TELEFON + '\n\nJungleSpot',
     { name: 'JungleSpot' });
@@ -294,7 +293,7 @@ function oczysc_(d) {
   const tn = v => (v === 'tak' ? 'tak' : 'nie');
   return {
     imie: linia(d.imie, 80), email: linia(d.email, 120).toLowerCase(), telefon: linia(d.telefon, 30),
-    data: linia(d.data, 10), wiek: tn(d.wiek), rodzaj: linia(d.rodzaj, 60), wiadomosc: t(d.wiadomosc, 1000),
+    data: linia(d.data, 10), rodzaj: linia(d.rodzaj, 60), wiadomosc: t(d.wiadomosc, 1000),
     dj: tn(d.dj), ochrona: tn(d.ochrona), katering: tn(d.katering), barman: tn(d.barman),
     pulapka: linia(d.strona, 50)
   };
@@ -314,7 +313,7 @@ function sprawdz_(z) {
 
 function opis_(z) {
   return ['Rezerwacja nr ' + z.numer, 'Telefon: ' + z.telefon, 'E-mail: ' + z.email,
-    'Rodzaj: ' + z.rodzaj, 'Wszyscy 20+: ' + z.wiek, 'Kaucja: ' + z.kwota,
+    'Rodzaj: ' + z.rodzaj, 'Kaucja: ' + KAUCJA,
     'DJ: ' + z.dj + ', ochrona: ' + z.ochrona + ', katering: ' + z.katering + ', barman: ' + z.barman,
     z.wiadomosc ? 'Wiadomość: ' + z.wiadomosc : ''].filter(String).join('\n');
 }

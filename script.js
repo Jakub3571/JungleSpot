@@ -40,7 +40,6 @@ if (confirmBox) {
     document.getElementById('confirm-data').textContent = rezerwacja.dataPL;
     document.getElementById('confirm-numer').textContent = rezerwacja.numer;
     document.getElementById('confirm-tytul').textContent = `KAUCJA ${rezerwacja.dataPL}`;
-    document.getElementById('confirm-kwota').textContent = `Twoja kaucja: ${rezerwacja.kwota}`;
 
     const btnCopy = document.getElementById('copy-tytul');
     btnCopy.addEventListener('click', async () => {
@@ -195,7 +194,6 @@ if (bookingForm) {
     const email = dane.get('email').trim();
     const telefon = dane.get('telefon').trim();
     const dataImprezy = dane.get('data');
-    const wiek = dane.get('wiek');
     const regulaminAkcept = bookingForm.querySelector('input[name="regulamin"]').checked;
 
     if (!imie || !email || !telefon || !dataImprezy) {
@@ -229,7 +227,6 @@ if (bookingForm) {
           email: email,
           telefon: telefon,
           data: dataImprezy,
-          wiek: wiek,
           rodzaj: dane.get('rodzaj'),
           wiadomosc: dane.get('wiadomosc'),
           dj: dane.get('usluga_dj'),
@@ -245,8 +242,7 @@ if (bookingForm) {
       if (wynik.ok) {
         sessionStorage.setItem('ostatniaRezerwacja', JSON.stringify({
           numer: wynik.numer,
-          dataPL: wynik.dataPL,
-          kwota: wynik.kwota
+          dataPL: wynik.dataPL
         }));
         window.location.href = 'rezerwacja-potwierdzenie.html';
       } else {

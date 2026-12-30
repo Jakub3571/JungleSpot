@@ -671,12 +671,6 @@ a { color: var(--color-green); text-decoration: none; }
 .confirm-box p { margin-bottom: 10px; color: var(--color-text); }
 .confirm-section { margin: 20px 0; padding-top: 16px; border-top: 1px solid var(--color-border); }
 .confirm-kaucja { font-size: 1.05rem; }
-.confirm-kwota {
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: var(--color-green);
-  text-shadow: 0 0 8px rgba(57, 255, 20, 0.5);
-}
 .bank-box {
   background: rgba(26, 20, 38, 0.55);
   border: 1px solid var(--color-green);
