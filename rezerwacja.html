@@ -51,7 +51,7 @@
           <p class="calendar-hint">
             <span data-content="kalendarz-podpowiedz">Kliknij wolny dzień — data wstawi się do formularza.</span><br>
             <span class="legend-busy">■ zajęte</span>
-            <span class="legend-pending">■ w oczekiwaniu na wpłatę</span>
+            <span class="legend-pending">■ czeka na potwierdzenie</span>
           </p>
 
           <div class="cal-head">
@@ -142,6 +142,8 @@
             <span data-content="pole-wiadomosc">Wiadomość (opcjonalnie)</span>
             <textarea name="wiadomosc" rows="3" placeholder="Dodatkowe informacje..."></textarea>
           </label>
+          <!-- Pułapka na boty: ludzie tego pola nie widzą -->
+          <input type="text" name="strona" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
           <label class="checkbox-label">
             <input type="checkbox" name="regulamin" required>
             Akceptuję <a href="regulamin.html">regulamin</a> lokalu

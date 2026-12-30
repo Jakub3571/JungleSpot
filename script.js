@@ -1,6 +1,6 @@
 // ============================================================
 // KONFIGURACJA — adres wdrożenia Apps Script
-// Dopóki pusty, formularz działa w trybie demo.
+// Dopóki pusty, formularz prosi o telefon zamiast udawać rezerwację.
 // ============================================================
 const APPS_SCRIPT_URL = '';
 
@@ -73,6 +73,7 @@ widokMiesiac = dzis.getMonth();
 
 let zaplaconeDni = new Set();
 let oczekujaceDni = new Set();
+let blokujOczekujace = true;
 
 function formatujDate(d) {
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -88,14 +89,18 @@ async function pobierzDni() {
     const dane = await odpowiedz.json();
     oczekujaceDni = new Set(dane.oczekujace || []);
     zaplaconeDni = new Set(dane.zaplacone || []);
+    blokujOczekujace = dane.blokujOczekujace !== false;
   } catch (blad) {
     console.error('Nie udało się pobrać terminów:', blad);
   }
 }
 
-async function rysujKalendarz() {
+async function odswiezTerminy() {
   await pobierzDni();
+  rysujKalendarz();
+}
 
+function rysujKalendarz() {
   calMonthLabel.textContent = `${NAZWY_MIESIECY[widokMiesiac]} ${widokRok}`;
   calDays.innerHTML = '';
 
@@ -122,13 +127,20 @@ async function rysujKalendarz() {
     const przeszly = data < new Date(dzis.getFullYear(), dzis.getMonth(), dzis.getDate());
     const zaplacony = zaplaconeDni.has(klucz);
     const oczekujacy = oczekujaceDni.has(klucz);
+    const zablokowany = zaplacony || (oczekujacy && blokujOczekujace);
+
+    const poleDatyTeraz = document.querySelector('input[name="data"]');
+    if (poleDatyTeraz && poleDatyTeraz.value === klucz) {
+      if (zablokowany) poleDatyTeraz.value = '';
+      else komorka.classList.add('cal-selected');
+    }
 
     if (dzisiejszy) komorka.classList.add('cal-today');
     if (przeszly) komorka.classList.add('cal-past');
     if (zaplacony) komorka.classList.add('cal-busy');
     if (oczekujacy && !zaplacony) komorka.classList.add('cal-pending');
 
-    if (!przeszly && !zaplacony && !oczekujacy) {
+    if (!przeszly && !zablokowany) {
       komorka.addEventListener('click', () => {
         const poleDaty = document.querySelector('input[name="data"]');
         if (poleDaty) {
@@ -162,6 +174,7 @@ if (calDays && calPrev && calNext) {
   });
 
   rysujKalendarz();
+  odswiezTerminy();
 }
 
 // ===== FORMULARZ REZERWACJI =====
@@ -196,21 +209,16 @@ if (bookingForm) {
       return;
     }
 
-    formStatus.textContent = 'Wysyłanie...';
-    formStatus.className = 'form-status';
-
     if (!APPS_SCRIPT_URL) {
-      const numerDemo = String(Math.floor(1000 + Math.random() * 9000));
-      const [r, m, d] = dataImprezy.split('-');
-      const dataPL = `${d}/${m}/${r}`;
-      sessionStorage.setItem('ostatniaRezerwacja', JSON.stringify({
-        numer: numerDemo,
-        dataPL: dataPL,
-        kwota: wiek === 'nie' ? '800 zł' : '400 zł'
-      }));
-      window.location.href = 'rezerwacja-potwierdzenie.html';
+      formStatus.textContent = 'Rezerwacja online jest chwilowo niedostępna. Zadzwoń: 667 436 655.';
+      formStatus.className = 'form-status error';
       return;
     }
+
+    const przycisk = bookingForm.querySelector('button[type="submit"]');
+    przycisk.disabled = true;
+    formStatus.textContent = 'Wysyłanie...';
+    formStatus.className = 'form-status';
 
     try {
       const odpowiedz = await fetch(APPS_SCRIPT_URL, {
@@ -223,7 +231,12 @@ if (bookingForm) {
           data: dataImprezy,
           wiek: wiek,
           rodzaj: dane.get('rodzaj'),
-          wiadomosc: dane.get('wiadomosc')
+          wiadomosc: dane.get('wiadomosc'),
+          dj: dane.get('usluga_dj'),
+          ochrona: dane.get('usluga_ochrona'),
+          katering: dane.get('usluga_katering'),
+          barman: dane.get('usluga_barman'),
+          strona: dane.get('strona')
         })
       });
 
@@ -237,11 +250,15 @@ if (bookingForm) {
         }));
         window.location.href = 'rezerwacja-potwierdzenie.html';
       } else {
-        throw new Error('Błąd serwera');
+        formStatus.textContent = wynik.blad || 'Nie udało się zapisać rezerwacji. Zadzwoń: 667 436 655.';
+        formStatus.className = 'form-status error';
+        przycisk.disabled = false;
+        if (wynik.kod === 'zajete') odswiezTerminy();
       }
     } catch (blad) {
       formStatus.textContent = 'Ups, nie udało się wysłać. Spróbuj ponownie albo zadzwoń: 667 436 655.';
       formStatus.className = 'form-status error';
+      przycisk.disabled = false;
     }
   });
 }
