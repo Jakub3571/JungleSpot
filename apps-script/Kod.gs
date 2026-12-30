@@ -1,11 +1,11 @@
 // ============================================================
 // JungleSpot: rezerwacje ze strony -> Kalendarz Google szefa
 //
-// Dwa kalendarze na koncie Google lokalu, widoczne w telefonie szefa. Są dwa, bo
-// Kalendarz Apple w iPhonie pokazuje kolor kalendarza, a nie wydarzenia:
-//   pomarańczowy "JungleSpot CZEKA"  = zgłoszenie czeka na wpłatę
-//   czerwony     "JungleSpot ZAJĘTE" = termin zabukowany
-//   brak wydarzenia                  = termin wolny
+// Wszystko jest w jednym, głównym kalendarzu konta lokalu ("Mój kalendarz"):
+//   pomarańczowe wydarzenie "Wynajem" = zgłoszenie ze strony czeka na wpłatę
+//   czerwone                          = zabukowane; zmiana koloru na czerwony wysyła mail do klienta
+//   "Wynajem" w innym kolorze         = rezerwacja wpisana ręcznie, też zajmuje dzień
+//   brak takiego wydarzenia           = termin wolny
 //
 // Instrukcja uruchomienia: apps-script/INSTRUKCJA.md
 // ============================================================
@@ -14,8 +14,7 @@
 const EMAIL_SZEFA = '';
 // true: pomarańczowego dnia nikt inny nie może wybrać. false: blokuje dopiero czerwony.
 const BLOKUJ_OCZEKUJACE = true;
-// Rezerwacje wpisane ręcznie w głównym kalendarzu konta ("Mój kalendarz") też zajmują dzień,
-// jeśli mają to słowo w tytule. Inne wydarzenia, np. prywatne, są pomijane.
+// Po tym słowie w tytule skrypt poznaje rezerwację. Inne wydarzenia, np. prywatne, pomija.
 const TYTUL = 'Wynajem';
 // Przypomnienie dzień przed o 17:00, czyli 7 godzin przed północą.
 const PRZYPOMNIENIE_MIN = 7 * 60;
@@ -29,23 +28,20 @@ const NUMER_KONTA = '50 1020 1909 0000 3902 0335 4578';
 // Stopka każdego maila do klienta. Skrypt nie dołącza sam stopki ustawionej w Gmailu.
 const STOPKA = ['Jungle Spot Imprezowe Studio', 'Żwirki i Wigury 4A/15, 80-463 Gdańsk', 'tel: ' + TELEFON, 'junglespot.pl'].join('\n');
 
-// ---------- URUCHOM RAZ, RĘCZNIE ----------
+// ---------- URUCHOM RĘCZNIE PO WKLEJENIU KODU (można wiele razy) ----------
 function ustaw() {
   if (Session.getScriptTimeZone() !== STREFA) {
     throw new Error('Ustaw strefę czasową projektu na ' + STREFA + ' (Ustawienia projektu).');
   }
-  kalendarz_('CZEKA', true);
-  const zajete = kalendarz_('ZAJETE', true);
-  const jest = ScriptApp.getProjectTriggers()
-    .some(t => t.getHandlerFunction() === 'poZmianieKalendarza');
-  if (!jest) {
-    try {
-      ScriptApp.newTrigger('poZmianieKalendarza').forUserCalendar(zajete.getId()).onEventUpdated().create();
-    } catch (blad) { // gdyby Google odmówił śledzenia zmian, wystarczy sprawdzanie co godzinę
-      ScriptApp.newTrigger('poZmianieKalendarza').timeBased().everyHours(1).create();
-    }
-  }
-  console.log('Gotowe. Kalendarze JungleSpot CZEKA i JungleSpot ZAJĘTE są utworzone.');
+  const kalendarz = CalendarApp.getDefaultCalendar();
+  // Usuwa stare wyzwalacze, także te z poprzedniej wersji z dwoma kalendarzami.
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === 'poZmianieKalendarza')
+    .forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('poZmianieKalendarza').forUserCalendar(kalendarz.getId()).onEventUpdated().create();
+  // Zapas, gdyby Google nie zgłosił którejś zmiany.
+  ScriptApp.newTrigger('poZmianieKalendarza').timeBased().everyHours(1).create();
+  console.log('Gotowe. Rezerwacje będą w kalendarzu: ' + kalendarz.getName() + ' (' + kalendarz.getId() + ')');
 }
 
 // ---------- STRONA PYTA O TERMINY / SZEF KLIKA LINK Z MAILA ----------
@@ -89,7 +85,9 @@ function doPost(e) {
 
     z.status = 'oczekuje';
     zapisz_(z);
-    dodaj_('CZEKA', z.data, opis_(z));
+    const w = CalendarApp.getDefaultCalendar().createAllDayEvent(TYTUL, naDate_(z.data), { description: opis_(z) });
+    w.setColor(CalendarApp.EventColor.ORANGE);
+    w.addPopupReminder(PRZYPOMNIENIE_MIN);
   } finally {
     blokada.releaseLock();
   }
@@ -101,14 +99,24 @@ function doPost(e) {
   return json_({ ok: true, numer: z.numer, dataPL: dataPL_(z.data) });
 }
 
-// ---------- SZEF PRZENIÓSŁ WYDARZENIE DO "ZAJĘTE" W IPHONIE ----------
+// ---------- SZEF ZMIENIŁ KOLOR W KALENDARZU ----------
 function poZmianieKalendarza() {
   const blokada = LockService.getScriptLock();
   if (!blokada.tryLock(15000)) return;
   try {
-    wydarzenia_('ZAJETE').forEach(w => {
+    rezerwacje_().forEach(w => {
       const z = zgloszenie_(numerZ_(w));
-      if (z && z.status === 'oczekuje') oznaczZajete_(w, z);
+      if (!z || z.status !== 'oczekuje') return;
+      if (czerwone_(w)) {
+        oznaczZajete_(w, z);
+      } else if (!znanyKolor_(w) && !z.zapytano) {
+        // Nowe odcienie Google mogą być nieczytelne dla skryptu. Lepiej zapytać szefa,
+        // niż wysłać klientowi potwierdzenie przez pomyłkę.
+        z.zapytano = true;
+        zapisz_(z);
+        bezpiecznie_(() => mailDoSzefa_(z, 'Czy zabukować? ' + dataPL_(z.data) + ': ' + z.imie,
+          'Kolor tego terminu się zmienił, ale skrypt nie rozpoznaje odcienia. Jeśli wpłata jest, zabukuj termin przyciskiem.'));
+      }
     });
   } finally {
     blokada.releaseLock();
@@ -143,20 +151,18 @@ function decyzja(numer, token, co) {
     const z = zgloszenie_(numer, token);
     if (!z) return 'Tego zgłoszenia już nie ma.';
     if (z.status !== 'oczekuje') return 'Ten termin jest już zabukowany.';
-    const czeka = wydarzenia_('CZEKA').filter(w => numerZ_(w) === z.numer);
+    const w = rezerwacje_().filter(x => numerZ_(x) === z.numer)[0];
 
     if (co === 'potwierdz') {
-      if (!czeka.length) return 'Tego wydarzenia nie ma już w kalendarzu. Dodaj je ręcznie do JungleSpot ZAJĘTE.';
-      // Szef mógł przesunąć zgłoszenie na inny dzień w telefonie, więc liczy się dzień z kalendarza.
-      z.data = klucz_(czeka[0].isAllDayEvent() ? czeka[0].getAllDayStartDate() : czeka[0].getStartTime());
-      if (dni_().zaplacone.indexOf(z.data) !== -1) return 'Ten dzień jest już zabukowany przez kogoś innego.';
-      const nowe = dodaj_('ZAJETE', z.data, tekstOpisu_(czeka[0])); // z dopiskami szefa
-      czeka.forEach(w => w.deleteEvent());
-      oznaczZajete_(nowe, z);
+      if (!w) return 'Tego wydarzenia nie ma już w kalendarzu. Dodaj je ręcznie z tytułem ' + TYTUL + '.';
+      const dzien = klucz_(poczatek_(w)); // szef mógł przesunąć zgłoszenie na inny dzień
+      const inne = rezerwacje_().filter(x => numerZ_(x) !== z.numer && !pomaranczowe_(x));
+      if (dniWydarzen_(inne).indexOf(dzien) !== -1) return 'Ten dzień jest już zabukowany przez kogoś innego.';
+      oznaczZajete_(w, z);
       return 'Zabukowane. Termin jest na czerwono, klient dostał maila.';
     }
     if (co === 'odrzuc') {
-      czeka.forEach(w => w.deleteEvent());
+      if (w) w.deleteEvent();
       PropertiesService.getScriptProperties().deleteProperty('REZ_' + z.numer);
       bezpiecznie_(() => mailDoKlienta_(z.email, 'JungleSpot: termin ' + dataPL_(z.data),
         'Dzień dobry,\n\nniestety nie możemy potwierdzić rezerwacji na ' + dataPL_(z.data) +
@@ -171,8 +177,9 @@ function decyzja(numer, token, co) {
 
 function oznaczZajete_(w, z) {
   z.status = 'zajete';
-  z.data = klucz_(w.isAllDayEvent() ? w.getAllDayStartDate() : w.getStartTime());
+  z.data = klucz_(poczatek_(w));
   zapisz_(z);
+  w.setColor(CalendarApp.EventColor.RED);
   // Wpisuje kwotę i dzień wpłaty, chyba że szef wpisał je już sam.
   w.setDescription(tekstOpisu_(w).replace(/^Kaucja:[ \t]*$/m,
     'Kaucja: ' + KAUCJA.replace(/\D/g, '') + ' - ' + Utilities.formatDate(new Date(), STREFA, 'dd.MM')));
@@ -182,15 +189,15 @@ function oznaczZajete_(w, z) {
 }
 
 // ---------- MAILE ----------
-function mailDoSzefa_(z) {
+function mailDoSzefa_(z, temat, wstep) {
   const link = ScriptApp.getService().getUrl() + '?numer=' + z.numer + '&token=' + z.token;
   MailApp.sendEmail(EMAIL_SZEFA || Session.getEffectiveUser().getEmail(),
-    'Nowa rezerwacja ' + dataPL_(z.data) + ': ' + z.imie,
-    opis_(z) + '\n\nZabukuj albo odrzuć: ' + link,
+    temat || 'Nowa rezerwacja ' + dataPL_(z.data) + ': ' + z.imie,
+    (wstep ? wstep + '\n\n' : '') + opis_(z) + '\n\nZabukuj albo odrzuć: ' + link,
     {
       name: 'JungleSpot',
       replyTo: z.email,
-      htmlBody: '<h2>Nowa rezerwacja: ' + dataPL_(z.data) + '</h2><p>' +
+      htmlBody: '<h2>Rezerwacja: ' + dataPL_(z.data) + '</h2>' + (wstep ? '<p><b>' + esc_(wstep) + '</b></p>' : '') + '<p>' +
         esc_(opis_(z)).replace(/\n/g, '<br>') + '</p><p><a href="' + link +
         '" style="background:#e67c00;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">' +
         'Zabukuj lub odrzuć</a></p>'
@@ -221,35 +228,19 @@ function mailDoKlientaZgloszenie_(z) {
 }
 
 // ---------- KALENDARZ ----------
-function kalendarz_(ktory, utworz) {
-  const pamiec = PropertiesService.getScriptProperties();
-  const id = pamiec.getProperty('KALENDARZ_' + ktory);
-  const istniejacy = id && CalendarApp.getCalendarById(id);
-  if (istniejacy) return istniejacy;
-  if (!utworz) throw new Error('Najpierw uruchom funkcję ustaw().');
-  const nowy = ktory === 'CZEKA'
-    ? CalendarApp.createCalendar('JungleSpot CZEKA', { timeZone: STREFA, color: CalendarApp.Color.ORANGE })
-    : CalendarApp.createCalendar('JungleSpot ZAJĘTE', { timeZone: STREFA, color: CalendarApp.Color.RED });
-  pamiec.setProperty('KALENDARZ_' + ktory, nowy.getId());
-  return nowy;
-}
-
-function dodaj_(ktory, data, opis) {
-  const w = kalendarz_(ktory).createAllDayEvent(TYTUL, naDate_(data), { description: opis });
-  w.addPopupReminder(PRZYPOMNIENIE_MIN);
-  return w;
-}
-
-function wydarzenia_(ktory) {
+function rezerwacje_() {
   const teraz = new Date();
-  const kalendarz = ktory === 'GLOWNY' ? CalendarApp.getDefaultCalendar() : kalendarz_(ktory);
-  const lista = kalendarz.getEvents(
+  return CalendarApp.getDefaultCalendar().getEvents(
     new Date(teraz.getFullYear(), teraz.getMonth(), teraz.getDate()),
-    new Date(teraz.getFullYear(), teraz.getMonth() + MIESIECY_NAPRZOD, teraz.getDate() + 1));
-  return ktory === 'GLOWNY'
-    ? lista.filter(w => w.getTitle().toLowerCase().indexOf(TYTUL.toLowerCase()) !== -1)
-    : lista;
+    new Date(teraz.getFullYear(), teraz.getMonth() + MIESIECY_NAPRZOD, teraz.getDate() + 1))
+    .filter(w => w.getTitle().toLowerCase().indexOf(TYTUL.toLowerCase()) !== -1 || zgloszenie_(numerZ_(w)));
 }
+
+const kolor_ = w => String(w.getColor());
+const pomaranczowe_ = w => kolor_(w) === String(CalendarApp.EventColor.ORANGE);
+const czerwone_ = w => [CalendarApp.EventColor.RED, CalendarApp.EventColor.PALE_RED].map(String).indexOf(kolor_(w)) !== -1;
+const znanyKolor_ = w => /^([1-9]|1[01])$/.test(kolor_(w));
+const poczatek_ = w => (w.isAllDayEvent() ? w.getAllDayStartDate() : w.getStartTime());
 
 // Po edycji w Kalendarzu Google opis bywa zapisany jako HTML, więc wraca do zwykłego tekstu.
 function tekstOpisu_(w) {
@@ -264,21 +255,19 @@ function numerZ_(w) {
   return m ? m[m.length - 1].replace(/\D/g, '') : '';
 }
 
-// W kalendarzach JungleSpot liczy się każde wydarzenie, w głównym tylko te z tytułem "Wynajem".
 function dni_() {
-  const oczekujace = dniKalendarza_('CZEKA');
-  const zaplacone = dniKalendarza_('ZAJETE').concat(dniKalendarza_('GLOWNY'))
-    .filter((d, i, lista) => lista.indexOf(d) === i).sort();
+  const wszystkie = rezerwacje_();
+  const zaplacone = dniWydarzen_(wszystkie.filter(w => !pomaranczowe_(w)));
   return {
-    oczekujace: oczekujace.filter(d => zaplacone.indexOf(d) === -1),
+    oczekujace: dniWydarzen_(wszystkie.filter(pomaranczowe_)).filter(d => zaplacone.indexOf(d) === -1),
     zaplacone: zaplacone,
     blokujOczekujace: BLOKUJ_OCZEKUJACE
   };
 }
 
-function dniKalendarza_(ktory) {
+function dniWydarzen_(lista) {
   const dni = {};
-  wydarzenia_(ktory).forEach(w => {
+  lista.forEach(w => {
     if (!w.isAllDayEvent()) {
       dni[klucz_(w.getStartTime())] = true; // impreza 17:00-7:00 zajmuje dzień rozpoczęcia
       return;
@@ -294,8 +283,7 @@ function dniKalendarza_(ktory) {
 }
 
 // ---------- ZGŁOSZENIA ----------
-// Trzymane w pamięci skryptu, bo przeniesienie wydarzenia w iPhonie może zgubić
-// ukryte dane wydarzenia. Z wydarzeniem łączy je numer w ostatniej linii opisu.
+// Trzymane w pamięci skryptu. Z wydarzeniem łączy je numer w ostatniej linii opisu.
 function zapisz_(z) {
   const pamiec = PropertiesService.getScriptProperties();
   pamiec.setProperty('REZ_' + z.numer, JSON.stringify(z));
@@ -317,7 +305,7 @@ function zgloszenie_(numer, token) {
 }
 
 function ileOczekujacych_(email) {
-  const wKalendarzu = wydarzenia_('CZEKA').map(numerZ_);
+  const wKalendarzu = rezerwacje_().map(numerZ_);
   return zgloszenia_().filter(z => z.status === 'oczekuje' && z.email === email && wKalendarzu.indexOf(z.numer) !== -1).length;
 }
 
