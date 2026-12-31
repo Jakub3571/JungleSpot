@@ -432,7 +432,15 @@ a { color: var(--color-green); text-decoration: none; }
 @media (max-width: 600px) {
   .hero { padding: 60px 16px; }
   .map-wrapper iframe { height: 280px; }
-  .topbar .btn-small { display: none; }
+  /* Przycisk "Zarezerwuj termin" obok logo, zakładki w wierszach pod spodem */
+  .topbar .btn-small { padding: 8px 14px; font-size: 0.8rem; white-space: nowrap; }
+  .topbar .logo { font-size: 1.15rem; }
+  .topbar .nav { order: 3; width: 100%; }
+}
+@media (max-width: 360px) {
+  .topbar .btn-small { padding: 8px 10px; font-size: 0.75rem; }
+  .topbar .logo { font-size: 1rem; }
+  .topbar-inner { gap: 8px; }
 }
 
 /* ===== PODSTRONY — baner przezroczysty, tło strony prześwituje ===== */
@@ -638,7 +646,15 @@ a { color: var(--color-green); text-decoration: none; }
 
 /* Na telefonie kalendarz ląduje nad formularzem */
 @media (max-width: 900px) {
-  .booking-grid { grid-template-columns: 1fr; gap: 24px; }
+  .booking-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}
+
+/* Kalendarz i formularz mieszczą się na wąskim ekranie telefonu */
+@media (max-width: 600px) {
+  .calendar-box, .booking-form { padding: 16px; }
+  .cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal-day { padding: 0; }
+  .yesno-group { min-width: 0; }
 }
 
 /* Link "Zarezerwuj" w menu chowamy na komputerze */
